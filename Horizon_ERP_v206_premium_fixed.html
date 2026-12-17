@@ -7933,10 +7933,10 @@ if(typeof UI!=='undefined'){
   const ar=get(ARCHIVE_KEY,[]),entry=ar[i];if(!entry)return;
   const acc=entry&&entry.data&&entry.data.accountingId;
   let inv=null;
-  try{if(acc)inv=Ledger.load().entries.find(e=>e.sourceId===acc&&e.type==='invoice'&&e.status!=='reversed')||null;}catch(_){inv=null;}
+  try{if(acc){const L=Ledger.load();inv=L.entries.find(e=>e.sourceId===acc&&e.type==='invoice'&&e.status!=='reversed')||L.entries.find(e=>e.sourceId===acc&&e.type==='invoice')||null;}}catch(_){inv=null;}
   if(!confirm('نقل أمر التوريد إلى سلة المحذوفات؟ يمكنك استعادته لاحقًا.'))return;
   let reverseLed=false;
-  if(inv){reverseLed=confirm('هذا الأمر مرتبط بفاتورة في حساب المورد بمبلغ '+(Number(inv.amount)||0)+' '+(inv.currency||'EGP')+'.\nهل تريد عكس القيد أيضًا ليُحذف أثره من حساب المورد؟');}
+  if(inv&&inv.status!=='reversed'){reverseLed=confirm('هذا الأمر مرتبط بفاتورة في حساب المورد بمبلغ '+(Number(inv.amount)||0)+' '+(inv.currency||'EGP')+'.\nهل تريد عكس القيد أيضًا ليُحذف أثره من حساب المورد؟');}
   const dueDays=(()=>{try{const d=Math.round((new Date(inv.dueDate+'T12:00:00')-new Date(inv.date+'T12:00:00'))/86400000);return Number.isFinite(d)&&d>=0?d:30;}catch(_){return 30;}})();
   const trash=get(TRASH_KEY,[]);
   trash.unshift({...entry,deletedAt:Date.now(),deletedBy:(PROFILES.active()?.name||'مستخدم محلي'),ledgerInfo:inv?{sourceId:inv.sourceId,supplier:inv.supplier,amount:Number(inv.amount)||0,currency:inv.currency||'EGP',date:inv.date,poNumber:inv.reference||'',dueDays,note:inv.note||''}:null});

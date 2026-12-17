@@ -3739,9 +3739,10 @@ const LAYOUT={
     if(v.headerUniform!==false){
       const ord=p=>p==='start'?0:p==='center'?1:2, algn=p=>p==='center'?'center':p==='start'?'right':'left';
       const HR=':is(#poView,#designPreviewBody .hz90-live-preview)';
-      css+=`${HR} .header-grid{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:space-between!important;align-items:center!important}`;
+      css+=`${HR} .header-grid{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:space-between!important;align-items:center!important;direction:rtl!important}`;
       css+=`${HR} .logo-box{order:${ord(v.logoPos)}!important}`;
       css+=`${HR} .po-title-block{order:${ord(v.titlePos)}!important}`;
+      css+=`${HR} .header-grid > div[style*="flex:2"]{order:${ord(v.titlePos)}!important}`;
       css+=`${HR} .company-title{order:${ord(v.companyPos)}!important;text-align:${algn(v.companyPos)}!important}`;
     }
     css+=`.meta-table th,.meta-table td,.tpl-img-meta td{border-width:${Math.max(0,Number(v.metaLineW)||0)}px!important;border-color:${v.metaLineColor||'#546e7a'}!important}`;

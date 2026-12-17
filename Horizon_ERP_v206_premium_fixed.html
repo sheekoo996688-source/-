@@ -3505,7 +3505,7 @@ const FONTS={
   KEY:'horizon_font_settings',
   DEF:{fontFamily:"'Segoe UI',Tahoma,sans-serif",tableFamily:"'Segoe UI',Tahoma,sans-serif",wTable:'normal',wHeader:'bold',tableHeadWeight:'bold',fsHeader:16,fsCompany:18,fsMeta:10.5,fsMetaLabel:10.2,fsMetaValue:10.5,fsTable:11,fsTotals:11,fsTafqit:11.5,fsTerms:10,lhTable:1.5,tafqitFamily:'inherit',tafqitWeight:'700',tafqitAlign:'right',tafqitColor:'#4e342e',grandFamily:'inherit',grandWeight:'800',grandSize:12.5,grandColor:'#b71c1c'},
   get(){const o={};Object.keys(this.DEF).forEach(k=>{const e=$(k);o[k]=e?e.value:this.DEF[k];});return o;},
-  fill(v){Object.keys(this.DEF).forEach(k=>{const e=$(k);if(e&&v[k]!==undefined)e.value=v[k];});},
+  fill(v){Object.keys(this.DEF).forEach(k=>{const e=$(k);if(e&&v[k]!==undefined){if(e.tagName==='SELECT'&&v[k]!==''&&![...e.options].some(o=>o.value===v[k])){const o=document.createElement('option');o.value=v[k];o.textContent=v[k].replace(/'/g,'').split(',')[0]+' (مخصص)';e.appendChild(o);}e.value=v[k];}});},
   applyValues(v){const r=document.documentElement.style;
     r.setProperty('--font-family',v.fontFamily);r.setProperty('--table-family',v.tableFamily);
     r.setProperty('--items-weight',v.wTable);r.setProperty('--header-weight',v.wHeader);r.setProperty('--table-head-weight',v.tableHeadWeight||'bold');
@@ -7759,7 +7759,7 @@ document.addEventListener('DOMContentLoaded',function(){
  function capture(){
    const r=root();if(!r||applying)return;
    const profile=read(),fields=profile.fields&&typeof profile.fields==='object'?profile.fields:{};
-   r.querySelectorAll('[data-rt],[contenteditable="true"],input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select').forEach(e=>{
+   r.querySelectorAll('[data-rt],[data-hz-format-key],[contenteditable="true"],input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select').forEach(e=>{
      const k=selectorKey(e);if(!k)return;
      const styles={};PROPS.forEach(p=>{const v=e.style.getPropertyValue(p);if(v)styles[p]=v;});
      if(Object.keys(styles).length)fields[k]=styles;
@@ -7770,7 +7770,7 @@ document.addEventListener('DOMContentLoaded',function(){
  function schedule(){clearTimeout(timer);timer=setTimeout(capture,180);}
  function apply(){
    const r=root();if(!r)return;const profile=read(),fields=profile.fields||{};applying=true;
-   try{r.querySelectorAll('[data-rt],[contenteditable="true"],input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select').forEach(e=>{
+   try{r.querySelectorAll('[data-rt],[data-hz-format-key],[contenteditable="true"],input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select').forEach(e=>{
      const k=selectorKey(e),styles=k&&fields[k];if(!styles)return;
      Object.entries(styles).forEach(([p,v])=>{if(PROPS.includes(p)&&typeof v==='string')e.style.setProperty(p,v,'important');});
    });}finally{applying=false;}

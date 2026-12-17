@@ -3730,6 +3730,7 @@ const LAYOUT={
     css+=`.sheet-container{--hz-glow:var(--theme-highlight,#f5b755)}`;
     if(Number(v.itemsW)>0&&Number(v.itemsW)<100)css+=`#itemsTable{width:${Number(v.itemsW)}%!important;margin-inline:auto!important}`;
     css+=`#itemsTable th,#itemsTable td{border-width:${Math.max(0,Number(v.itemsLineW)||0)}px!important;border-color:${v.itemsLineColor||'#546e7a'}!important}`;
+    if((Math.max(0,Number(v.itemsLineW)||0))>0)css+=`:is(#poView,#designPreviewBody .hz90-live-preview) #itemsTable th,:is(#poView,#designPreviewBody .hz90-live-preview) #itemsTable td{border-inline:${Math.max(0,Number(v.itemsLineW)||0)}px ${v.borderStyle||'solid'} ${v.itemsLineColor||'#546e7a'}!important;border-top:${Math.max(0,Number(v.itemsLineW)||0)}px ${v.borderStyle||'solid'} ${v.itemsLineColor||'#546e7a'}!important}`;
     css+=`.meta-table th,.meta-table td,.tpl-img-meta td{border-width:${Math.max(0,Number(v.metaLineW)||0)}px!important;border-color:${v.metaLineColor||'#546e7a'}!important}`;
     css+=`.totals-table td{border-width:${Math.max(0,Number(v.totalsLineW)||0)}px!important;border-color:${v.totalsLineColor||'#546e7a'}!important}`;
     css+=`.tafqit-box{border-right-width:${Math.max(0,Number(v.tafqitLineW)||0)}px!important;border-right-color:${v.tafqitLineColor||'#13515c'}!important}`;

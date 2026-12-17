@@ -3737,13 +3737,19 @@ const LAYOUT={
     css+=`#itemsTable th,#itemsTable td{border-width:${Math.max(0,Number(v.itemsLineW)||0)}px!important;border-color:${v.itemsLineColor||'#546e7a'}!important}`;
     if((Math.max(0,Number(v.itemsLineW)||0))>0)css+=`:is(#poView,#designPreviewBody .hz90-live-preview) #itemsTable th,:is(#poView,#designPreviewBody .hz90-live-preview) #itemsTable td{border-inline:${Math.max(0,Number(v.itemsLineW)||0)}px ${v.borderStyle||'solid'} ${v.itemsLineColor||'#546e7a'}!important;border-top:${Math.max(0,Number(v.itemsLineW)||0)}px ${v.borderStyle||'solid'} ${v.itemsLineColor||'#546e7a'}!important}`;
     if(v.headerUniform!==false){
-      const ord=p=>p==='start'?0:p==='center'?1:2, algn=p=>p==='center'?'center':p==='start'?'right':'left';
+      const P={start:0,center:1,end:2}, algn=p=>p==='center'?'center':p==='start'?'right':'left';
+      const taken={};
+      const place=p=>{ p=P[p]??1; if(taken[p]===undefined){taken[p]=1;return p;}
+        for(const a of ({0:[2,1],1:[0,2],2:[0,1]})[p]){ if(taken[a]===undefined){taken[a]=1;return a;} }
+        return p; };
+      const oT=place(v.titlePos), oL=place(v.logoPos), oC=place(v.companyPos);
       const HR=':is(#poView,#designPreviewBody .hz90-live-preview)';
       css+=`${HR} .header-grid{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:space-between!important;align-items:center!important;direction:rtl!important}`;
-      css+=`${HR} .logo-box{order:${ord(v.logoPos)}!important}`;
-      css+=`${HR} .po-title-block{order:${ord(v.titlePos)}!important}`;
-      css+=`${HR} .header-grid > div[style*="flex:2"]{order:${ord(v.titlePos)}!important}`;
-      css+=`${HR} .company-title{order:${ord(v.companyPos)}!important;text-align:${algn(v.companyPos)}!important}`;
+      css+=`${HR} .logo-box{order:${oL}!important}`;
+      css+=`${HR} .po-title-block{order:${oT}!important}`;
+      css+=`${HR} .header-grid > div[style*="flex:2"]{order:${oT}!important}`;
+      const algnC=(oC===0?'right':oC===2?'left':'center');
+      css+=`${HR} .company-title{order:${oC}!important;text-align:${algnC}!important}`;
     }
     css+=`.meta-table th,.meta-table td,.tpl-img-meta td{border-width:${Math.max(0,Number(v.metaLineW)||0)}px!important;border-color:${v.metaLineColor||'#546e7a'}!important}`;
     if((Math.max(0,Number(v.metaLineW)||0))>0)css+=`${premiumRoot('tealIvory')} .po-info-card,${premiumRoot('slateBlue')} .po-info-card{border:${Math.max(0,Number(v.metaLineW)||0)}px ${v.borderStyle||'solid'} ${v.metaLineColor||'#bdc9c5'}!important;border-radius:9px!important}`;

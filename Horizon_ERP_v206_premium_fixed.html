@@ -9405,6 +9405,35 @@ async function sendLocal(c,q){
   if(data&&data.error)throw new Error(data.error);
   return (data&&data.text)||'';
 }
+async function readStream(r,bub){
+  const ct=(r.headers&&r.headers.get&&r.headers.get('content-type'))||'';
+  if(ct.indexOf('text/event-stream')<0){
+    const data=await r.json();
+    return (data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content)||'';
+  }
+  const reader=r.body.getReader();const dec=new TextDecoder();let buf='',acc='';
+  while(true){
+    const rd=await reader.read();
+    if(rd.done)break;
+    buf+=dec.decode(rd.value,{stream:true});
+    let idx;
+    while((idx=buf.indexOf('\n'))>=0){
+      const line=buf.slice(0,idx).trim();buf=buf.slice(idx+1);
+      if(line.indexOf('data:')!==0)continue;
+      const p=line.slice(5).trim();
+      if(p==='[DONE]')continue;
+      try{
+        const j=JSON.parse(p);
+        const ch=j.choices&&j.choices[0];
+        const dl=(ch&&(ch.delta||ch.message))||{};
+        const t=dl.content||'';
+        if(t){acc+=t;bub.textContent=acc.length>400?'…'+acc.slice(-400):acc;
+          const log=$('hz211log');if(log)log.scrollTop=log.scrollHeight;}
+      }catch(e){}
+    }
+  }
+  return acc;
+}
 async function send(){
   if(busy)return;
   const ta=$('hz211in');const q=(ta.value||'').trim();
@@ -9418,6 +9447,7 @@ async function send(){
   bubble('user',q);
   busy=true;
   const wait=bubble('ai','... يفكر');
+  let _sec=0;const _tick=setInterval(()=>{_sec++;wait.textContent='... يفكر ('+_sec+' ث)';},1000);
   try{
     let msg;
     if(c.local){
@@ -9428,7 +9458,7 @@ async function send(){
       const ac=new AbortController();const to=setTimeout(()=>ac.abort(),90000);
       r=await fetch(c.endpoint+'/chat/completions',{method:'POST',signal:ac.signal,
         headers:{'Content-Type':'application/json','Authorization':'Bearer '+c.key},
-        body:JSON.stringify({model:c.model,temperature:0.3,messages:[{role:'system',content:SYS+'\n\nبيانات المستخدم الحالية:\n'+buildContext()}].concat(hist.slice(-14))})});
+        body:JSON.stringify({model:c.model,temperature:0.3,stream:true,messages:[{role:'system',content:SYS+'\n\nبيانات المستخدم الحالية:\n'+buildContext()}].concat(hist.slice(-14))})});
       clearTimeout(to);
       if(r.ok)break;
       let d='';try{d=(await r.text()).slice(0,300);}catch(e){}
@@ -9438,9 +9468,9 @@ async function send(){
       await new Promise(res=>setTimeout(res,2000*(att+1)));
     }
     if(!r||!r.ok)throw new Error(lastErr);
-    const data=await r.json();
-    msg=(data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content)||'';
+    msg=await readStream(r,wait);
     }
+    clearInterval(_tick);
     if(!msg)throw new Error('رد فارغ من الخدمة');
     let action=null;
     msg=msg.replace(/```hz-action\s*([\s\S]*?)```/g,(m,js)=>{try{action=JSON.parse(js.trim());}catch(e){}return '';});
@@ -9449,6 +9479,7 @@ async function send(){
     bubble('ai',msg.trim()||'(بدون نص)');
     if(action&&action.action)renderAction(action);
   }catch(e){
+    clearInterval(_tick);
     wait.remove();
     let m=e.name==='AbortError'?'انتهت مهلة الطلب (90 ثانية)':(e.message||e);
     if(/HTTP 503/.test(m))m='الموديل مزدحم حالياً عند المزوّد (503) — انتظر دقائق ثم أعد الإرسال، أو استخدم مزوّداً آخر من «⚙️ إعدادات الاتصال» (مثلاً Mistral أو Groq). جرّب البرنامج إعادة المحاولة تلقائياً 3 مرات.';

@@ -2009,7 +2009,7 @@ body.dark-mode .hz-proj-toolbar input,body.dark-mode .hz-proj-toolbar select{bac
 <div class="no-print horizon-toolbar">
   <div class="toolbar-brand">
     <span class="toolbar-mark">H</span>
-    <div><strong>HORIZON ERP v212</strong><small>نظام متكامل لإدارة المشتريات والموردين</small></div>
+    <div><strong>HORIZON ERP v213</strong><small>نظام متكامل لإدارة المشتريات والموردين</small></div>
     <button class="btn btn-sm btn-secondary" onclick="UI.toggleToolbar()" id="toggleToolbarBtn" style="margin-inline-start: auto; margin-left: 10px;">➖ تصغير القوائم</button>
     <span id="backupStatusBadge" class="no-print" onclick="HZ.openSettings()" style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#fff3e0;color:#e65100;white-space:nowrap;cursor:pointer" title="اضغط لفتح إعداد النسخ الاحتياطي">🛡️ جاري الفحص...</span>
     <button type="button" id="hzTopBackupBtn" class="btn btn-sm btn-success no-print" onclick="EXPORT.fullBackup()" title="تنزيل نسخة احتياطية كاملة (JSON) من كل البيانات">💾 نسخ احتياطي</button><button type="button" id="hzTopRestoreBtn" class="btn btn-sm btn-warning no-print" onclick="document.getElementById('globalImport').click()" title="استعادة من ملف نسخة احتياطية JSON — يُنشئ البرنامج نسخة أمان قبل الاستبدال">♻️ استعادة</button><div class="user-badge" onclick="PROFILES_MANAGER.open()" title="تبديل الملف المحلي"><span class="user-avatar" id="userAvatar">?</span><span id="userName">—</span><span>⌄</span></div>
@@ -3861,6 +3861,7 @@ const LAYOUT={
     ls.set(this.KEY,p.layout);ls.set(FONTS.KEY,p.fonts);ls.set(KEYS.THEME,p.theme);
     const v={...this.DEF,...p.layout};this.fill(v);this.apply(v);FONTS.load();THEME.load();showToast('تم تطبيق «'+p.name+'»','success');},
   deleteProfile(i){if(!confirm('حذف هذا التنسيق؟'))return;const l=this.profiles();l.splice(i,1);ls.set(this.PK,l);this.renderProfiles();},
+  fixHeaderSpace(){const e=$('ly_headerH');const was=e&&!isNaN(Number(e.value))?Number(e.value):null;if(e)e.value=0;this.update();const hg=document.querySelector('#poView .header-grid');const h=hg?Math.round(hg.getBoundingClientRect().height):0;showToast('تم — ارتفاع الترويسة أصبح تلقائيًا'+(was&&was>0?' (كان '+was+'px مثبتًا)':'')+' والآن ارتفاعها '+h+'px يتبع المحتوى والمقياس','success');},
   open(){this.build();this.fill(this._saved());this.renderProfiles();this.renderFavorites();$('layoutModal').classList.add('show');},
   focusField(key){
     const el=$('ly_'+key);if(!el)return;
@@ -8897,10 +8898,14 @@ window.__HZ157_STORAGE_AUDIT__={version:'157.0',coverage:'Web Storage setItem/re
       '<label style="font-size:11px;font-weight:bold">🔎 مقياس العرض:</label>'+
       '<select id="hz209zoom" style="width:86px;height:32px;border:1px solid #ccd5e0;border-radius:7px;font-size:12px;background:#fff">'+
         [80,90,100,110,125,150].map(z=>`<option value="${z}" ${z===100?'selected':''}>${z}%</option>`).join('')+
-      '</select>';
+      '</select>'+
+      '<button type="button" id="hz209fixhdr" style="flex:0 0 auto;height:32px;padding:0 12px;border:1px solid #d64545;border-radius:7px;background:#fdecec;color:#b91c1c;font-weight:bold;font-size:12px;cursor:pointer">'+
+        '📏 مساحة كبيرة فوق الأمر؟ صغّرها بضغطة'+
+      '</button>';
     body.parentNode.insertBefore(bar,body);
     wireSearch(bar);
     bar.querySelector('#hz209preset').addEventListener('change',e=>{if(e.target.value){applyPreset(e.target.value);e.target.value='';}});
+    bar.querySelector('#hz209fixhdr').addEventListener('click',()=>{try{LAYOUT.fixHeaderSpace();}catch(err){showToast('تعذر التنفيذ: '+err.message,'error');}});
     bar.querySelector('#hz209zoom').addEventListener('change',e=>{
       try{localStorage.setItem(ZKEY,e.target.value);}catch(err){}
       applyZoom();

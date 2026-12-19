@@ -9423,15 +9423,21 @@ async function send(){
     if(c.local){
       msg=await sendLocal(c,q);
     }else{
-    const ac=new AbortController();const to=setTimeout(()=>ac.abort(),90000);
-    const r=await fetch(c.endpoint+'/chat/completions',{method:'POST',signal:ac.signal,
-      headers:{'Content-Type':'application/json','Authorization':'Bearer '+c.key},
-      body:JSON.stringify({model:c.model,temperature:0.3,messages:[{role:'system',content:SYS+'\n\nبيانات المستخدم الحالية:\n'+buildContext()}].concat(hist.slice(-14))})});
-    clearTimeout(to);
-    if(!r.ok){
+    let r=null,lastErr='';
+    for(let att=0;att<3;att++){
+      const ac=new AbortController();const to=setTimeout(()=>ac.abort(),90000);
+      r=await fetch(c.endpoint+'/chat/completions',{method:'POST',signal:ac.signal,
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+c.key},
+        body:JSON.stringify({model:c.model,temperature:0.3,messages:[{role:'system',content:SYS+'\n\nبيانات المستخدم الحالية:\n'+buildContext()}].concat(hist.slice(-14))})});
+      clearTimeout(to);
+      if(r.ok)break;
       let d='';try{d=(await r.text()).slice(0,300);}catch(e){}
-      throw new Error('HTTP '+r.status+(d?' — '+d:''));
+      lastErr='HTTP '+r.status+(d?' — '+d:'');
+      if([429,500,502,503,504].indexOf(r.status)<0)throw new Error(lastErr);
+      if(att<2)note('⏳ الخدمة مزدحمة ('+r.status+') — محاولة تلقائية '+(att+2)+' من 3 بعد '+((att+1)*2)+' ثوانٍ...');
+      await new Promise(res=>setTimeout(res,2000*(att+1)));
     }
+    if(!r||!r.ok)throw new Error(lastErr);
     const data=await r.json();
     msg=(data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content)||'';
     }
@@ -9444,7 +9450,9 @@ async function send(){
     if(action&&action.action)renderAction(action);
   }catch(e){
     wait.remove();
-    const m=e.name==='AbortError'?'انتهت مهلة الطلب (90 ثانية)':(e.message||e);
+    let m=e.name==='AbortError'?'انتهت مهلة الطلب (90 ثانية)':(e.message||e);
+    if(/HTTP 503/.test(m))m='الموديل مزدحم حالياً عند المزوّد (503) — انتظر دقائق ثم أعد الإرسال، أو استخدم مزوّداً آخر من «⚙️ إعدادات الاتصال» (مثلاً Mistral أو Groq). جرّب البرنامج إعادة المحاولة تلقائياً 3 مرات.';
+    if(/HTTP 429/.test(m))m='تجاوزت حد الاستخدام (429) — انتظر قليلاً أو راجع خطة المفتاح عند المزوّد.';
     note('✗ خطأ: '+m);
     hist.pop();
   }finally{busy=false;}

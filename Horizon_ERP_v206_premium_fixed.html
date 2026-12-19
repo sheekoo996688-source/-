@@ -9056,12 +9056,14 @@ function toggleLive(){
       liveWrap=$('hz210livewrap');liveInner=$('hz210liveinner');
     }
     box.style.display='block';
+    try{document.body.dataset.hzLive='1';}catch(e){}
     liveUpdate();
     liveTimer=setInterval(liveUpdate,1200);
     if(b)b.textContent='👁️ إيقاف المعاينة';
     try{showToast('👁️ المعاينة الحية مفتوحة — تتجدد تلقائياً مع كل تعديل','success');}catch(e){}
   }else{
     const box=$('hz210live');if(box)box.style.display='none';
+    try{delete document.body.dataset.hzLive;}catch(e){}
     if(liveTimer){clearInterval(liveTimer);liveTimer=null;}
     if(b)b.textContent='👁️ معاينة حية';
   }
@@ -9505,7 +9507,10 @@ function boot(){
   const css=document.createElement('style');css.id='hz211styles';css.textContent=
     '@media screen{'+
     '.hz211-action{border:1.5px solid #7c4dff;background:rgba(124,77,255,.06)}'+
-    '}@media print{.hz210-ovl{display:none!important}}';
+    '#hz211float{position:fixed;left:14px;bottom:14px;z-index:99990;width:48px;height:48px;border-radius:50%;border:none;background:linear-gradient(135deg,#7c4dff,#536dfe);color:#fff;font-size:21px;cursor:pointer;box-shadow:0 6px 20px rgba(124,77,255,.45);display:flex;align-items:center;justify-content:center;padding:0}'+
+    '#hz211float:hover{transform:scale(1.08);box-shadow:0 8px 26px rgba(124,77,255,.6)}'+
+    'body[data-hz-live] #hz211float{display:none}'+
+    '}@media print{.hz210-ovl,#hz211float{display:none!important}}';
   document.head.appendChild(css);
   const sums=[].slice.call(document.querySelectorAll('.toolbar-menu>summary'));
   let sum=null;for(const nm of ['الإعدادات']){sum=sums.find(s=>s.textContent.indexOf(nm)>=0);if(sum)break;}
@@ -9513,6 +9518,12 @@ function boot(){
     sum.nextElementSibling.insertAdjacentHTML('beforeend','<button class="btn btn-purple" id="hz211btn">🤖 المساعد الذكي</button>');
     const b=sum.nextElementSibling.lastElementChild;
     b.addEventListener('click',openAI);
+  }
+  if(!document.getElementById('hz211float')){
+    const fb=document.createElement('button');fb.id='hz211float';fb.type='button';
+    fb.textContent='🤖';fb.title='المساعد الذكي — Horizon AI';
+    fb.addEventListener('click',openAI);
+    document.body.appendChild(fb);
   }
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();

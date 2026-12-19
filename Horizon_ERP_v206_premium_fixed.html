@@ -3633,10 +3633,10 @@ const LAYOUT={
     {k:'companyPos',t:'sel',l:'مكان بيانات الشركة',o:[['end','النهاية (يسار)'],['start','البداية (يمين)'],['center','الوسط']]},,
     {k:'logoH',t:'num',l:'أقصى ارتفاع للشعار (px)',min:20,max:200,step:5},
     {s:'ترويسة أمر التوريد — الحجم والمسافات'},
-    {k:'headerScale',t:'num',l:'مقياس الترويسة الكلي (%)',min:70,max:160,step:5},
-    {k:'logoScale',t:'num',l:'مقياس الشعار (%)',min:50,max:160,step:5},
-    {k:'titleScale',t:'num',l:'مقياس عناوين أمر التوريد والشراء (%)',min:70,max:160,step:5},
-    {k:'companyScale',t:'num',l:'مقياس اسم الشركة والبيانات النصية (%)',min:70,max:160,step:5},
+    {k:'headerScale',t:'num',l:'مقياس الترويسة الكلي (%)',min:50,max:200,step:5},
+    {k:'logoScale',t:'num',l:'مقياس الشعار (%)',min:40,max:200,step:5},
+    {k:'titleScale',t:'num',l:'مقياس عناوين أمر التوريد والشراء (%)',min:50,max:200,step:5},
+    {k:'companyScale',t:'num',l:'مقياس اسم الشركة والبيانات النصية (%)',min:50,max:200,step:5},
     {k:'headerGap',t:'num',l:'المسافة بين أجزاء الترويسة (px)',min:0,max:30,step:1},
     {k:'headerH',t:'num',l:'ارتفاع ترويسة الأمر (px) — 0 = تلقائي',min:0,max:240,step:2},
     {k:'metaRowH',t:'num',l:'الارتفاع الافتراضي لصفوف بيانات الأمر (px)',min:0,max:120,step:2},
@@ -3706,10 +3706,10 @@ const LAYOUT={
     r.setProperty('--hz-terms-size',`${Number(v.termsFontSize)||10}px`);r.setProperty('--hz-terms-color',v.termsFontColor||'#333333');r.setProperty('--hz-payment-size',`${Number(v.paymentFontSize)||12}px`);r.setProperty('--hz-payment-color',v.paymentFontColor||'#0d47a1');
     r.setProperty('--sheet-padding',`${v.padV}px ${v.padH}px`);r.setProperty('--border-w',v.borderW+'px');
     r.setProperty('--border-style',v.borderStyle);r.setProperty('--logo-max-h',v.logoH+'px');
-    r.setProperty('--header-scale',Math.max(.7,Math.min(1.6,Number(v.headerScale||100)/100)));
-    r.setProperty('--logo-scale',Math.max(.5,Math.min(1.6,Number(v.logoScale||100)/100)));
-    r.setProperty('--title-scale',Math.max(.7,Math.min(1.6,Number(v.titleScale||100)/100)));
-    r.setProperty('--company-scale',Math.max(.7,Math.min(1.6,Number(v.companyScale||100)/100)));
+    r.setProperty('--header-scale',Math.max(.5,Math.min(2,Number(v.headerScale||100)/100)));
+    r.setProperty('--logo-scale',Math.max(.4,Math.min(2,Number(v.logoScale||100)/100)));
+    r.setProperty('--title-scale',Math.max(.5,Math.min(2,Number(v.titleScale||100)/100)));
+    r.setProperty('--company-scale',Math.max(.5,Math.min(2,Number(v.companyScale||100)/100)));
     r.setProperty('--header-gap',`${Math.max(0,Number(v.headerGap)||0)}px`);
     let css=`@page{size:${v.paper} ${v.orient};margin:${v.mT}mm ${v.mR}mm ${v.mB}mm ${v.mL}mm}`;
     const ps=['formal','minimal','modern','executive','editorial','luxe'].includes(v.poStyle)?v.poStyle:'modern';

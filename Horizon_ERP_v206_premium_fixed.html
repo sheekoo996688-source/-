@@ -2009,7 +2009,7 @@ body.dark-mode .hz-proj-toolbar input,body.dark-mode .hz-proj-toolbar select{bac
 <div class="no-print horizon-toolbar">
   <div class="toolbar-brand">
     <span class="toolbar-mark">H</span>
-    <div><strong>HORIZON ERP v213</strong><small>نظام متكامل لإدارة المشتريات والموردين</small></div>
+    <div><strong>HORIZON ERP v214</strong><small>نظام متكامل لإدارة المشتريات والموردين</small></div>
     <button class="btn btn-sm btn-secondary" onclick="UI.toggleToolbar()" id="toggleToolbarBtn" style="margin-inline-start: auto; margin-left: 10px;">➖ تصغير القوائم</button>
     <span id="backupStatusBadge" class="no-print" onclick="HZ.openSettings()" style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#fff3e0;color:#e65100;white-space:nowrap;cursor:pointer" title="اضغط لفتح إعداد النسخ الاحتياطي">🛡️ جاري الفحص...</span>
     <button type="button" id="hzTopBackupBtn" class="btn btn-sm btn-success no-print" onclick="EXPORT.fullBackup()" title="تنزيل نسخة احتياطية كاملة (JSON) من كل البيانات">💾 نسخ احتياطي</button><button type="button" id="hzTopRestoreBtn" class="btn btn-sm btn-warning no-print" onclick="document.getElementById('globalImport').click()" title="استعادة من ملف نسخة احتياطية JSON — يُنشئ البرنامج نسخة أمان قبل الاستبدال">♻️ استعادة</button><div class="user-badge" onclick="PROFILES_MANAGER.open()" title="تبديل الملف المحلي"><span class="user-avatar" id="userAvatar">?</span><span id="userName">—</span><span>⌄</span></div>
@@ -8899,25 +8899,38 @@ window.__HZ157_STORAGE_AUDIT__={version:'157.0',coverage:'Web Storage setItem/re
       '<select id="hz209zoom" style="width:86px;height:32px;border:1px solid #ccd5e0;border-radius:7px;font-size:12px;background:#fff">'+
         [80,90,100,110,125,150].map(z=>`<option value="${z}" ${z===100?'selected':''}>${z}%</option>`).join('')+
       '</select>'+
-      '<button type="button" id="hz209fixhdr" style="flex:0 0 auto;height:32px;padding:0 12px;border:1px solid #d64545;border-radius:7px;background:#fdecec;color:#b91c1c;font-weight:bold;font-size:12px;cursor:pointer">'+
+      '<button type="button" id="hz209fixhdr" class="hz-fixhdr-btn" style="flex:0 0 auto;height:32px;padding:0 12px;border:1px solid #d64545;border-radius:7px;background:#fdecec;color:#b91c1c;font-weight:bold;font-size:12px;cursor:pointer">'+
         '📏 مساحة كبيرة فوق الأمر؟ صغّرها بضغطة'+
       '</button>';
     body.parentNode.insertBefore(bar,body);
     wireSearch(bar);
     bar.querySelector('#hz209preset').addEventListener('change',e=>{if(e.target.value){applyPreset(e.target.value);e.target.value='';}});
-    bar.querySelector('#hz209fixhdr').addEventListener('click',()=>{try{LAYOUT.fixHeaderSpace();}catch(err){showToast('تعذر التنفيذ: '+err.message,'error');}});
+    document.addEventListener('click',e=>{const t=e.target.closest('.hz-fixhdr-btn');if(!t)return;try{LAYOUT.fixHeaderSpace();}catch(err){try{showToast('تعذر التنفيذ: '+err.message,'error');}catch(_){}}});
     bar.querySelector('#hz209zoom').addEventListener('change',e=>{
       try{localStorage.setItem(ZKEY,e.target.value);}catch(err){}
       applyZoom();
     });
   }
+  function ensureTopBtn(){
+    if(document.getElementById('hz209fixhdrTop'))return true;
+    const host=document.getElementById('hz90Panel_layout')||document.getElementById('hz90Panels');
+    if(!host)return false;
+    const btn=document.createElement('button');
+    btn.type='button';btn.id='hz209fixhdrTop';btn.className='hz-fixhdr-btn';
+    btn.style.cssText='display:flex;width:100%;align-items:center;justify-content:center;gap:6px;margin:0 0 10px;padding:10px 12px;border:2px solid #d64545;border-radius:9px;background:#fdecec;color:#b91c1c;font-weight:bold;font-size:13.5px;cursor:pointer';
+    btn.textContent='📏 مساحة كبيرة فوق الأمر؟ صغّرها بضغطة واحدة';
+    host.insertBefore(btn,host.firstChild);
+    return true;
+  }
   function boot(){
     applyZoom();
-    if(document.getElementById('layoutBody')){buildBar();return;}
+    if(document.getElementById('layoutBody'))buildBar();
+    if(ensureTopBtn()&&document.getElementById('hz209bar'))return;
     setTimeout(boot,400);
   }
   boot();
   document.addEventListener('DOMContentLoaded',boot);
+  document.addEventListener('click',e=>{if(e.target.closest('[data-hz90-tab="layout"]'))setTimeout(ensureTopBtn,250);});
 })();
 </script>
 <script>

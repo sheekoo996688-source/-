@@ -9274,12 +9274,12 @@ const PROVIDERS={
   local:{label:'Horizon AI المحلي (التطبيق المكتبي / server.js)',ep:'http://127.0.0.1:8787',model:'',local:true},
   mistral:{label:'Mistral (اتصال مباشر)',ep:'https://api.mistral.ai/v1',model:'mistral-small-latest'},
   openai:{label:'OpenAI / ChatGPT (اتصال مباشر)',ep:'https://api.openai.com/v1',model:'gpt-4o-mini'},
-  gemini:{label:'Google Gemini (اتصال مباشر)',ep:'https://generativelanguage.googleapis.com/v1beta/openai',model:'gemini-2.0-flash'},
+  gemini:{label:'Google Gemini (اتصال مباشر)',ep:'https://generativelanguage.googleapis.com/v1beta/openai',model:'gemini-3.8-flash'},
   groq:{label:'Groq (اتصال مباشر)',ep:'https://api.groq.com/openai/v1',model:'llama-3.3-70b-versatile'},
   custom:{label:'مخصص (متوافق OpenAI)',ep:'',model:''}
 };
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function getSet(){try{return JSON.parse(localStorage.getItem(S_SET)||'{}')||{};}catch(e){return{};}}
+function getSet(){try{const o=JSON.parse(localStorage.getItem(S_SET)||'{}')||{};if(o&&o.provider==='gemini'&&o.model==='gemini-2.0-flash'){o.model='gemini-3.8-flash';setSet(o);}return o;}catch(e){return{};}}
 function setSet(o){try{localStorage.setItem(S_SET,JSON.stringify(o));}catch(e){}}
 function getKey(){try{return localStorage.getItem(S_KEY)||'';}catch(e){return'';}}
 

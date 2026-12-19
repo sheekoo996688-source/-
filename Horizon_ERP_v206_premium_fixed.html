@@ -2069,6 +2069,7 @@ body.dark-mode .hz-proj-toolbar input,body.dark-mode .hz-proj-toolbar select{bac
     </div>
     
     <button class="btn btn-cta" onclick="APP.newPO()">➕ إنشاء أمر جديد</button>
+     <button type="button" class="btn btn-ghost" title="يحفظ الأمر الحالي في الأرشيف ثم ينشئ نسخة جديدة بنفس الأصناف والمورد برقم وتاريخ جديدين" onclick="APP.dupCurrentPO()">📋 تكرار الأمر</button>
     <button class="btn btn-ghost" onclick="UI.showAlerts()">🔔 التنبيهات</button>
     <select id="poTemplateSelect" onchange="TemplateManager.set(this.value)" class="tpl-select">
       <option value="classic">🌿 تصميم هورايزون الأخضر</option>
@@ -8803,6 +8804,34 @@ window.__HZ157_STORAGE_AUDIT__={version:'157.0',coverage:'Web Storage setItem/re
   window.HZ_STORAGE_RECHECK=check;
   check();
   setInterval(check,60000);
+})();
+</script>
+<script>
+/* v208: تكرار الأمر الحالي — يحفظ في الأرشيف ثم يفتح نسخة جديدة برقم وتاريخ جديدين */
+(function(){
+  'use strict';
+  function boot(){
+    if(typeof APP==='undefined'||!APP.toArchive||typeof PO==='undefined'||!PO.apply)return setTimeout(boot,300);
+    APP.dupCurrentPO=async function(){
+      try{
+        const cur=PO.collect();
+        const hasData=cur.suppName||cur.poNumber||(Array.isArray(cur.items)&&cur.items.some(it=>it&&it.desc));
+        if(!hasData){showToast('لا توجد بيانات لنسخها بعد — املأ المورد ورقم الأمر أو صنفاً واحداً على الأقل','info');return;}
+        const saved=await APP.toArchive(true);
+        if(saved===false){showToast('تعذر حفظ الأمر الحالي في الأرشيف — تأكد من وجود المورد ورقم الأمر','warning');return;}
+        const d=JSON.parse(JSON.stringify(cur));
+        d.accountingId='poacct_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8);
+        try{d.poDate=(typeof today==='function')?today():new Date().toISOString().slice(0,10);}catch(e){}
+        try{if(typeof d.status!=='undefined')d.status='قيد التنفيذ / مفتوح';}catch(e){}
+        (Array.isArray(d.items)?d.items:[]).forEach(it=>{if(it&&typeof it.receivedQty!=='undefined')it.receivedQty=0;});
+        d.poNumber=await APP.nextPONumber();
+        PO.apply(d);
+        try{if(typeof UI!=='undefined'&&UI.showView)UI.showView('po');}catch(e){}
+        showToast('📋 تم تكرار الأمر بنسخة جديدة برقم: '+d.poNumber,'success');
+      }catch(e){try{showToast('فشل تكرار الأمر: '+((e&&e.message)||e),'error');}catch(_){}}
+    };
+  }
+  boot();
 })();
 </script>
 </body>

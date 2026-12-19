@@ -9261,5 +9261,264 @@ window.HZ210={
 };
 })();
 </script>
+<script>
+/* v211: المساعد الذكي — محادثة مع تحليل كامل للبيانات + إجراءات بتأكيد المستخدم (متوافق مع Mistral/OpenAI/Gemini/Groq) */
+(function(){
+'use strict';
+if(window.HZ_AI)return;
+const $=id=>document.getElementById(id);
+const S_KEY='horizon_ai_key',S_SET='horizon_ai_settings';
+const PROVIDERS={
+  local:{label:'Horizon AI المحلي (التطبيق المكتبي / server.js)',ep:'http://127.0.0.1:8787',model:'',local:true},
+  mistral:{label:'Mistral (اتصال مباشر)',ep:'https://api.mistral.ai/v1',model:'mistral-small-latest'},
+  openai:{label:'OpenAI / ChatGPT (اتصال مباشر)',ep:'https://api.openai.com/v1',model:'gpt-4o-mini'},
+  gemini:{label:'Google Gemini (اتصال مباشر)',ep:'https://generativelanguage.googleapis.com/v1beta/openai',model:'gemini-2.0-flash'},
+  groq:{label:'Groq (اتصال مباشر)',ep:'https://api.groq.com/openai/v1',model:'llama-3.3-70b-versatile'},
+  custom:{label:'مخصص (متوافق OpenAI)',ep:'',model:''}
+};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function getSet(){try{return JSON.parse(localStorage.getItem(S_SET)||'{}')||{};}catch(e){return{};}}
+function setSet(o){try{localStorage.setItem(S_SET,JSON.stringify(o));}catch(e){}}
+function getKey(){try{return localStorage.getItem(S_KEY)||'';}catch(e){return'';}}
+
+let hist=[],ovl=null,busy=false;
+function closeAI(){if(ovl){ovl.remove();ovl=null;}}
+
+function openAI(){
+  if(ovl){ovl.querySelector('#hz211in')&&ovl.querySelector('#hz211in').focus();return;}
+  ovl=document.createElement('div');ovl.className='hz210-ovl';
+  ovl.innerHTML='<div class="hz210-modal" style="max-width:680px;height:86vh"><div class="hz210-modal-head"><strong>🤖 المساعد الذكي</strong><span style="font-size:11px;font-weight:normal;opacity:.75">مفتاحك محفوظ في متصفحك فقط</span><button type="button" class="hz210-x" id="hz211x">✕</button></div>'
+    +'<div class="hz210-modal-body" style="display:flex;flex-direction:column;gap:0;padding:0;flex:1;overflow:hidden">'
+    +'<details id="hz211cfg" style="border-bottom:1px solid var(--border,#e2e8f0)"><summary style="cursor:pointer;padding:8px 14px;font-size:12.5px;font-weight:700">⚙️ إعدادات الاتصال (المزوّد والمفتاح)</summary>'
+    +'<div style="padding:10px 14px;display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">'
+    +'<label>المزوّد<select id="hz211prov" style="width:100%;height:28px"></select></label>'
+    +'<label>اسم الموديل<input id="hz211model" style="width:100%;height:28px" placeholder="mistral-small-latest"></label>'
+    +'<label style="grid-column:1/-1">عنوان الخدمة (API)<input id="hz211ep" style="width:100%;height:28px" placeholder="https://api.mistral.ai/v1" dir="ltr"></label>'
+    +'<label style="grid-column:1/-1">مفتاح API<input id="hz211key" type="password" style="width:100%;height:28px" dir="ltr" placeholder="الصق المفتاح هنا"></label>'
+    +'<div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-primary btn-sm" id="hz211save">💾 حفظ الإعدادات</button><button type="button" class="btn btn-secondary btn-sm" id="hz211test">🔌 اختبار الاتصال</button><span id="hz211tstat" style="align-self:center;font-size:11px"></span></div>'
+    +'</div></details>'
+    +'<div id="hz211log" style="flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px"></div>'
+    +'<div style="border-top:1px solid var(--border,#e2e8f0);padding:10px 14px;display:flex;gap:8px;align-items:flex-end">'
+    +'<textarea id="hz211in" rows="2" placeholder="اسأل عن بياناتك أو اطلب إجراءً... مثال: أضف صنف حديد 12مم كمية 5 طن بسعر 38500" style="flex:1;resize:none;border:1px solid var(--border,#dbe4ea);border-radius:9px;padding:7px 9px;font-size:13px;background:var(--card,#fff);color:var(--text,#1a202c)"></textarea>'
+    +'<button type="button" class="btn btn-primary" id="hz211send">إرسال ➤</button><button type="button" class="btn btn-ghost btn-sm" id="hz211clr" title="محادثة جديدة">🗑</button>'
+    +'</div></div></div>';
+  document.body.appendChild(ovl);
+  $('hz211x').addEventListener('click',closeAI);
+  ovl.addEventListener('click',e=>{if(e.target===ovl)closeAI();});
+  const prov=$('hz211prov');
+  prov.innerHTML=Object.entries(PROVIDERS).map(([k,p])=>'<option value="'+k+'">'+esc(p.label)+'</option>').join('');
+  const st=getSet();
+  prov.value=st.provider||'mistral';
+  $('hz211ep').value=st.endpoint||PROVIDERS[prov.value].ep;
+  $('hz211model').value=st.model||PROVIDERS[prov.value].model;
+  $('hz211key').value=getKey();
+  prov.addEventListener('change',()=>{const p=PROVIDERS[prov.value];if(p){$('hz211ep').value=p.ep;$('hz211model').value=p.model;}});
+  $('hz211save').addEventListener('click',()=>{
+    setSet({provider:prov.value,endpoint:$('hz211ep').value.trim(),model:$('hz211model').value.trim()});
+    try{localStorage.setItem(S_KEY,$('hz211key').value.trim());}catch(e){}
+    $('hz211tstat').textContent='✓ تم الحفظ';try{showToast('حُفظت إعدادات المساعد','success');}catch(e){}
+  });
+  $('hz211test').addEventListener('click',testConn);
+  $('hz211send').addEventListener('click',send);
+  $('hz211clr').addEventListener('click',()=>{hist=[];renderLog('<p style="color:#888;font-size:12px;text-align:center;margin-top:30px">محادثة جديدة — اسألني عن أي شيء في بياناتك 👋</p>');});
+  $('hz211in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+  if(!hist.length)renderLog('<p style="color:#888;font-size:12px;text-align:center;margin-top:30px">مرحباً 👋 أنا مساعدك الذكي — أرى بيانات أوامرك وأرشيفك.<br>اسأل: «كم إجمالي مشترياتي؟» أو اطلب: «أضف صنف أسمنت كمية 10 أكياس بسعر 120»</p>');
+  else renderLog();
+  $('hz211in').focus();
+}
+function bubble(role,text){
+  const wrap=document.createElement('div');
+  wrap.style.cssText='max-width:88%;'+(role==='user'?'align-self:flex-start;background:rgba(30,136,229,.12);border-radius:12px 12px 12px 3px;padding:8px 11px;font-size:13px;white-space:pre-wrap':'align-self:flex-end;background:var(--card,#fff);border:1px solid var(--border,#e2e8f0);border-radius:12px 12px 3px 12px;padding:8px 11px;font-size:13px;white-space:pre-wrap');
+  if(role==='user')wrap.dir='rtl';
+  wrap.textContent=text;
+  const log=$('hz211log');
+  if(log){log.appendChild(wrap);log.scrollTop=log.scrollHeight;}
+  return wrap;
+}
+function renderLog(only){
+  const log=$('hz211log');if(!log)return;
+  log.innerHTML='';
+  if(only){log.innerHTML=only;return;}
+  hist.forEach(m=>bubble(m.role,m.content));
+}
+function note(text){
+  const n=document.createElement('p');
+  n.style.cssText='align-self:center;font-size:11px;color:#888;margin:0;white-space:pre-wrap';
+  n.textContent=text;
+  const log=$('hz211log');if(log){log.appendChild(n);log.scrollTop=log.scrollHeight;}
+}
+function cfg(){
+  const st=getSet();
+  const pv=PROVIDERS[st.provider]||PROVIDERS.mistral;
+  return{provider:st.provider||'mistral',local:!!pv.local,endpoint:(st.endpoint||pv.ep||'').replace(/\/+$/,''),model:st.model||pv.model,key:getKey()};
+}
+async function testConn(){
+  const c=cfg();const t=$('hz211tstat');
+  if(c.local){
+    if(!c.endpoint){t.textContent='⚠️ أدخل عنوان الخادم واحفظ أولاً';return;}
+    t.textContent='... يجرّب';
+    try{
+      const ac=new AbortController();const to=setTimeout(()=>ac.abort(),10000);
+      const r=await fetch(c.endpoint+'/api/health',{cache:'no-store',signal:ac.signal});
+      clearTimeout(to);
+      if(!r.ok){t.textContent='✗ الخادم رد بخطأ ('+r.status+')';return;}
+      const d=await r.json();
+      t.textContent=d.keyConfigured?'✓ الخادم يعمل والمفتاح مضبوط (الموديل: '+(d.model||'?')+')':'✗ الخادم يعمل لكن لا يوجد مفتاح — ضعه في ملف .env أو عبر لوحة التطبيق';
+    }catch(e){t.textContent='✗ الخادم المحلي لا يستجيب — شغّل التطبيق المكتبي أو RUN_TEST.bat أولاً';}
+    return;
+  }
+  if(!c.endpoint||!c.key){t.textContent='⚠️ أدخل العنوان والمفتاح واحفظ أولاً';return;}
+  t.textContent='... يجرّب';
+  try{
+    const ac=new AbortController();const to=setTimeout(()=>ac.abort(),20000);
+    const r=await fetch(c.endpoint+'/models',{headers:{'Authorization':'Bearer '+c.key},signal:ac.signal});
+    clearTimeout(to);
+    t.textContent=r.ok?'✓ الاتصال ناجح':'✗ رفض ('+r.status+') — راجع المفتاح';
+  }catch(e){t.textContent='✗ فشل الاتصال: '+(e.name==='AbortError'?'انتهت المهلة':e.message);}
+}
+function buildContext(){
+  try{
+    let po=null;try{po=PO.collect();}catch(e){po=null;}
+    let ar=[];try{ar=ls.get('horizon_archive',[])||[];}catch(e){ar=[];}
+    ar=Array.isArray(ar)?ar:[];
+    const recent=ar.slice(-30).map(a=>({num:a.poNum,supp:a.supp,proj:a.proj||'',date:a.date,total:a.total,cur:a.currency||'',status:a.status||'',items:((a.data&&a.data.items)||[]).slice(0,15).map(it=>({d:it.desc,q:it.qty,u:it.unit||'',p:it.price}))}));
+    const ctx={currentPO:po?{num:po.poNumber,supp:po.suppName,proj:po.projName,date:po.poDate,currency:po.currency,status:po.poStatus,items:(po.items||[]).filter(it=>it&&it.desc).map(it=>({d:it.desc,q:it.qty,u:it.unit,p:it.price,discount:it.disc}))}:null,archiveCount:ar.length,recentArchive:recent};
+    return JSON.stringify(ctx);
+  }catch(e){return '{}';}
+}
+const SYS='أنت مساعد ذكي داخل برنامج «أمر توريد Horizon ERP» بالعربية. بيانات المستخدم (الأمر الحالي + آخر 30 أمر مؤرشفة) تصل مع كل رسالة بصيغة JSON. أجب بالعربية بإيجاز ودقة بالاعتماد على البيانات فقط. يمكنك تنفيذ هذه الإجراءات فقط، وعند طلب المستخدم إجراءً أضف في نهاية ردك سطراً بالشكل: ```hz-action {"action":"...","params":{...}}``` الإجراءات المدعومة:\n1. add_item — إضافة صنف للأمر الحالي: params: {"desc":"وصف","qty":عدد,"unit":"وحدة","price":سعر,"brand":"","code":""} (الكمية والسعر أرقام).\n2. set_po_field — تعديل حقل في الأمر الحالي: params: {"field":"suppName|projName|projCode|poNumber|poDate|preparedBy|suppContact|suppPhone|suppBrand","value":"نص"}.\n3. open_archive — فتح أمر مؤرشف: params: {"poNum":"رقم الأمر"}.\nلا تخترع إجراءات أخرى ولا تنفذ شيئاً دون طلب صريح من المستخدم. لن يُنفذ أي إجراء إلا بعد تأكيد المستخدم.';
+async function sendLocal(c,q){
+  let ctx=null;try{ctx=JSON.parse(buildContext());}catch(e){ctx=null;}
+  const body={message:q,history:hist.slice(-8).map(m=>({role:m.role==='assistant'?'assistant':'user',text:m.content})),orderContext:ctx};
+  const ac=new AbortController();const to=setTimeout(()=>ac.abort(),90000);
+  let r,data;
+  try{
+    r=await fetch(c.endpoint+'/api/chat',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  }finally{clearTimeout(to);}
+  if(!r.ok){
+    let d={};try{d=await r.json();}catch(e){}
+    throw new Error((d&&d.error)||('HTTP '+r.status));
+  }
+  try{data=await r.json();}catch(e){throw new Error('رد غير مفهوم من الخادم');}
+  if(data&&data.error)throw new Error(data.error);
+  return (data&&data.text)||'';
+}
+async function send(){
+  if(busy)return;
+  const ta=$('hz211in');const q=(ta.value||'').trim();
+  if(!q)return;
+  const c=cfg();
+  if(c.local){
+    if(!c.endpoint){note('⚠️ أدخل عنوان الخادم المحلي في «⚙️ إعدادات الاتصال» ثم احفظ.');return;}
+  }else if(!c.endpoint||!c.key){note('⚠️ أكمل الإعدادات أولاً: افتح «⚙️ إعدادات الاتصال» أعلى النافذة، اختر المزوّد والصق المفتاح ثم احفظ.');return;}
+  ta.value='';
+  hist.push({role:'user',content:q});
+  bubble('user',q);
+  busy=true;
+  const wait=bubble('ai','... يفكر');
+  try{
+    let msg;
+    if(c.local){
+      msg=await sendLocal(c,q);
+    }else{
+    const ac=new AbortController();const to=setTimeout(()=>ac.abort(),90000);
+    const r=await fetch(c.endpoint+'/chat/completions',{method:'POST',signal:ac.signal,
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+c.key},
+      body:JSON.stringify({model:c.model,temperature:0.3,messages:[{role:'system',content:SYS+'\n\nبيانات المستخدم الحالية:\n'+buildContext()}].concat(hist.slice(-14))})});
+    clearTimeout(to);
+    if(!r.ok){
+      let d='';try{d=(await r.text()).slice(0,300);}catch(e){}
+      throw new Error('HTTP '+r.status+(d?' — '+d:''));
+    }
+    const data=await r.json();
+    msg=(data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content)||'';
+    }
+    if(!msg)throw new Error('رد فارغ من الخدمة');
+    let action=null;
+    msg=msg.replace(/```hz-action\s*([\s\S]*?)```/g,(m,js)=>{try{action=JSON.parse(js.trim());}catch(e){}return '';});
+    hist.push({role:'assistant',content:msg});
+    wait.remove();
+    bubble('ai',msg.trim()||'(بدون نص)');
+    if(action&&action.action)renderAction(action);
+  }catch(e){
+    wait.remove();
+    const m=e.name==='AbortError'?'انتهت مهلة الطلب (90 ثانية)':(e.message||e);
+    note('✗ خطأ: '+m);
+    hist.pop();
+  }finally{busy=false;}
+}
+/* ---------- بطاقة الإجراء + التأكيد ---------- */
+function renderAction(a){
+  const log=$('hz211log');if(!log)return;
+  const card=document.createElement('div');
+  card.style.cssText='align-self:flex-end;width:88%;border:1.5px solid #7c4dff;border-radius:12px;padding:10px 12px;font-size:12.5px;background:rgba(124,77,255,.06)';
+  const desc={
+    add_item:()=>'<strong>➕ إضافة صنف للأمر الحالي:</strong><br>'+['الوصف: '+(a.params&&a.params.desc||'-'),'الكمية: '+(a.params&&a.params.qty!=null?a.params.qty:'-'),'الوحدة: '+(a.params&&a.params.unit||'-'),'السعر: '+(a.params&&a.params.price!=null?a.params.price:'-')].join(' · '),
+    set_po_field:()=>'<strong>✏️ تعديل حقل الأمر الحالي:</strong><br>الحقل: '+esc(a.params&&a.params.field||'?')+' ← القيمة الجديدة: «'+esc(a.params&&a.params.value||'')+'»',
+    open_archive:()=>'<strong>📂 فتح أمر مؤرشف رقم:</strong> '+esc(a.params&&a.params.poNum||'?')
+  }[a.action];
+  card.innerHTML=(desc?desc():'<strong>إجراء غير معروف:</strong> '+esc(a.action))
+    +'<div style="margin-top:8px;display:flex;gap:8px"><button type="button" class="btn btn-success btn-sm">✅ تأكيد وتنفيذ</button><button type="button" class="btn btn-ghost btn-sm">✕ إلغاء</button></div>';
+  const[ok,cancel]=card.querySelectorAll('button');
+  ok.addEventListener('click',()=>{try{execAction(a);}catch(e){note('✗ فشل التنفيذ: '+(e.message||e));}card.remove();});
+  cancel.addEventListener('click',()=>{note('أُلغي الإجراء');card.remove();});
+  log.appendChild(card);log.scrollTop=log.scrollHeight;
+}
+function execAction(a){
+  const p=a.params||{};
+  if(a.action==='add_item'){
+    if(!p.desc)throw new Error('الوصف مفقود');
+    if(typeof PO.addRow!=='function')throw new Error('إضافة الصفوف غير متاحة');
+    const tb=$('tableBody');
+    if(tb&&tb.children.length>=300)throw new Error('الحد الأقصى 300 صنف');
+    PO.addRow();
+    const tr=tb.lastElementChild;if(!tr)throw new Error('تعذر إنشاء الصف');
+    const num2=(v)=>{const n=Number(v);return isFinite(n)&&n>0?n:'';};
+    [['brand',1],['period',2],['code',4]].forEach(([f,ci])=>{const el=tr.cells[ci]&&tr.cells[ci].querySelector('input');if(el&&p[f]){el.value=p[f];el.dispatchEvent(new Event('input',{bubbles:true}));}});
+    [['qty',5],['price',7]].forEach(([f,ci])=>{const el=tr.cells[ci]&&tr.cells[ci].querySelector('input');if(el&&num2(p[f])!==''){el.value=num2(p[f]);el.dispatchEvent(new Event('input',{bubbles:true}));}});
+    const uEl=tr.cells[6]&&tr.cells[6].querySelector('input');
+    if(uEl&&p.unit){uEl.value=p.unit;uEl.dispatchEvent(new Event('input',{bubbles:true}));}
+    const d=tr.querySelector('.editable-desc');
+    if(d){d.textContent=p.desc;d.dispatchEvent(new Event('input',{bubbles:true}));}
+    try{PO.calculate();APP.autoSave();}catch(e){}
+    note('✓ أُضيف الصنف «'+p.desc+'» للأمر الحالي');
+  }else if(a.action==='set_po_field'){
+    const allowed={suppName:1,projName:1,projCode:1,poNumber:1,poDate:1,preparedBy:1,suppContact:1,suppPhone:1,suppBrand:1};
+    if(!allowed[p.field])throw new Error('حقل غير مسموح: '+p.field);
+    const el=$(p.field);if(!el)throw new Error('الحقل غير موجود');
+    el.value=p.value==null?'':String(p.value);
+    el.dispatchEvent(new Event('input',{bubbles:true}));
+    try{APP.autoSave();}catch(e){}
+    note('✓ حُدّث الحقل «'+p.field+'» إلى «'+p.value+'»');
+  }else if(a.action==='open_archive'){
+    let ar=[];try{ar=ls.get('horizon_archive',[])||[];}catch(e){}
+    const want=String(p.poNum||'').trim().toLowerCase();
+    const i=(Array.isArray(ar)?ar:[]).findIndex(x=>String(x.poNum||'').trim().toLowerCase()===want&&want);
+    if(i<0)throw new Error('لم يُعثر على أمر مؤرشف برقم '+p.poNum);
+    closeAI();
+    UI.openArchiveAt(i);
+  }else throw new Error('إجراء غير معروف: '+a.action);
+}
+
+/* ---------- زر القائمة ---------- */
+function boot(){
+  const css=document.createElement('style');css.id='hz211styles';css.textContent=
+    '@media screen{'+
+    '.hz211-action{border:1.5px solid #7c4dff;background:rgba(124,77,255,.06)}'+
+    '}@media print{.hz210-ovl{display:none!important}}';
+  document.head.appendChild(css);
+  const sums=[].slice.call(document.querySelectorAll('.toolbar-menu>summary'));
+  let sum=null;for(const nm of ['الإعدادات']){sum=sums.find(s=>s.textContent.indexOf(nm)>=0);if(sum)break;}
+  if(sum&&sum.nextElementSibling){
+    sum.nextElementSibling.insertAdjacentHTML('beforeend','<button class="btn btn-purple" id="hz211btn">🤖 المساعد الذكي</button>');
+    const b=sum.nextElementSibling.lastElementChild;
+    b.addEventListener('click',openAI);
+  }
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+window.HZ_AI={open:openAI,close:closeAI,send:send,execAction:execAction,buildContext:buildContext,cfg:cfg,
+  get busy(){return busy;},get history(){return hist;}};
+})();
+</script>
 </body>
 </html>

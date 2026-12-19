@@ -8957,11 +8957,11 @@ function cssFor(key,st){
   if(st.ff)d.push('font-family:'+st.ff+'!important');
   if(st.fs)d.push('font-size:'+st.fs+'px!important');
   if(st.bold)d.push('font-weight:800!important');
-  if(st.color)d.push('color:'+st.color+'!important');
-  if(st.bg)d.push('background:'+st.bg+'!important');
+  if(st.color)d.push('color:'+st.color+'!important','-webkit-text-fill-color:'+st.color+'!important');
+  if(st.bg)d.push('background:'+st.bg+'!important','background-color:'+st.bg+'!important');
   if(st.align)d.push('text-align:'+st.align+'!important');
   if(!d.length)return '';
-  return '#poView :is('+g.sel.join(',')+'){'+d.join(';')+'}';
+  return '#poView[id] :is('+g.sel.join(',')+'){'+d.join(';')+'}';
 }
 let styleEl=null;
 function injectStyles(){

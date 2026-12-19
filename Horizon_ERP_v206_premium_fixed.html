@@ -3868,7 +3868,9 @@ const LAYOUT={
     el.focus({preventScroll:true});
     el.closest('label')?.animate([{boxShadow:'0 0 0 0 rgba(19,81,92,0)'},{boxShadow:'0 0 0 4px rgba(19,81,92,.25)'},{boxShadow:'0 0 0 0 rgba(19,81,92,0)'}],{duration:900});
   },
-  update(){const v=this.get();this.apply(v);ls.set(this.KEY,v);},
+  update(){const v=this.get();this.apply(v);ls.set(this.KEY,v);
+    if(Number(v.headerH)>0&&!this._hHhint){this._hHhint=true;showToast('💡 «ارتفاع ترويسة الأمر» مثبت على '+v.headerH+'px — اجعله 0 (تلقائي) ليعمل مقياس الترويسة والشعار','info');}
+    if(Number(v.headerH)===0)this._hHhint=false;},
   quickTablePreset(mode){const v=this._saved();v.paper='A4';v.orient='portrait';v.rowHeights={};if(mode==='portrait'){v.cellPad=3;v.padV=9;v.padH=10;v.rowMinH=0;v.printZoom=85;v.cols=[4,8,5,18,6,5,5,9,7,8,9];}else{v.cellPad=7;v.padV=17;v.padH=20;v.rowMinH=36;v.printZoom=100;v.cols=[...this.DEF.cols];}ls.set(this.KEY,v);const hz=window.HzCtrl;if(hz){hz._v.rh=v.rowMinH;hz._v.pad=v.cellPad;ls.set(hz.KEYS.rh,v.rowMinH);ls.set(hz.KEYS.pad,v.cellPad);}this.fill(v);this.apply(v);if(hz)hz._apply();showToast(mode==='portrait'?'تم تطبيق جدول مناسب للطباعة بالطول وحفظه':'تم تطبيق الجدول المريح وحفظه','success');},
   autoDistributeColumns(){const v=this._saved();v.cols=v.orient==='landscape'?[3.5,9,7,26,8,6,6,9,7,8.5,10]:[4,7,5,26,7,5,5,8.5,6,8.5,8.5];ls.set(this.KEY,v);this.fill(v);this.apply(v);showToast('أُعيد توزيع الأعمدة مع مساحة أوسع لوصف الصنف','success');},
   applyOrderType(kind){const presets={materials:{hide:[],cols:[4,9,7,24,8,5,5,8,7,8.5,10]},services:{hide:[2,3],cols:[4,5,4,32,8,6,6,8,7,9,11]},equipment:{hide:[],cols:[3.5,10,8,24,9,5,5,8,7,8.5,11]}};const p=presets[kind];if(!p)return;const v=this._saved();v.orient='portrait';v.paper='A4';v.hide=[...p.hide];v.cols=[...p.cols];v.cellPad=4;v.gapSec=10;ls.set(this.KEY,v);if(this.built)this.fill(v);this.apply(v);const names={materials:'المواد',services:'الخدمات',equipment:'المعدات'};showToast(`تم تطبيق تنسيق توريد ${names[kind]} — يمكنك حفظه باسم من خانة التنسيقات المسمّاة`,'success');},

@@ -1688,12 +1688,12 @@ body.dark-mode .toolbar-brand strong,body.dark-mode .dashboard h2,body.dark-mode
 @media print {
   #poView .header-grid,#poView.exporting .header-grid {grid-template-columns:minmax(0,.9fr) minmax(0,2.4fr) minmax(0,.9fr)!important;}
   #poView .header-grid .po-title-block,#poView.exporting .header-grid .po-title-block {min-width:0!important;}
-  #poView .header-grid .po-title-block .main-header-title,#poView.exporting .header-grid .po-title-block .main-header-title {font-size:11px!important;line-height:1.2!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important;}
+  #poView .header-grid .po-title-block .main-header-title,#poView.exporting .header-grid .po-title-block .main-header-title {font-size:calc(11px * var(--title-scale,1))!important;line-height:1.2!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important;}
   #poView .header-grid .company-title h2,#poView.exporting .header-grid .company-title h2 {font-size:calc(12px * var(--company-scale,1))!important;line-height:1.15!important;}
   #poView .header-grid .company-title div[data-rt],#poView.exporting .header-grid .company-title div[data-rt] {font-size:calc(8px * var(--company-scale,1))!important;line-height:1.15!important;letter-spacing:0!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important;}
 }
 #poView.exporting .header-grid {grid-template-columns:minmax(0,.9fr) minmax(0,2.4fr) minmax(0,.9fr)!important;}
-#poView.exporting .header-grid .po-title-block .main-header-title {font-size:11px!important;line-height:1.2!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important;}
+#poView.exporting .header-grid .po-title-block .main-header-title {font-size:calc(11px * var(--title-scale,1))!important;line-height:1.2!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important;}
 #poView.exporting .header-grid .company-title h2 {font-size:calc(12px * var(--company-scale,1))!important;line-height:1.15!important;}
 #poView.exporting .header-grid .company-title div[data-rt] {font-size:calc(8px * var(--company-scale,1))!important;line-height:1.15!important;letter-spacing:0!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important;}
 /* ==== merged: hz-v142-signature-boxes ==== */
@@ -2009,7 +2009,7 @@ body.dark-mode .hz-proj-toolbar input,body.dark-mode .hz-proj-toolbar select{bac
 <div class="no-print horizon-toolbar">
   <div class="toolbar-brand">
     <span class="toolbar-mark">H</span>
-    <div><strong>HORIZON ERP v214</strong><small>نظام متكامل لإدارة المشتريات والموردين</small></div>
+    <div><strong>HORIZON ERP v215</strong><small>نظام متكامل لإدارة المشتريات والموردين</small></div>
     <button class="btn btn-sm btn-secondary" onclick="UI.toggleToolbar()" id="toggleToolbarBtn" style="margin-inline-start: auto; margin-left: 10px;">➖ تصغير القوائم</button>
     <span id="backupStatusBadge" class="no-print" onclick="HZ.openSettings()" style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#fff3e0;color:#e65100;white-space:nowrap;cursor:pointer" title="اضغط لفتح إعداد النسخ الاحتياطي">🛡️ جاري الفحص...</span>
     <button type="button" id="hzTopBackupBtn" class="btn btn-sm btn-success no-print" onclick="EXPORT.fullBackup()" title="تنزيل نسخة احتياطية كاملة (JSON) من كل البيانات">💾 نسخ احتياطي</button><button type="button" id="hzTopRestoreBtn" class="btn btn-sm btn-warning no-print" onclick="document.getElementById('globalImport').click()" title="استعادة من ملف نسخة احتياطية JSON — يُنشئ البرنامج نسخة أمان قبل الاستبدال">♻️ استعادة</button><div class="user-badge" onclick="PROFILES_MANAGER.open()" title="تبديل الملف المحلي"><span class="user-avatar" id="userAvatar">?</span><span id="userName">—</span><span>⌄</span></div>
@@ -3807,7 +3807,7 @@ const LAYOUT={
     const sigColumns=Math.max(1,Math.min(4,Number(v.sigColumns)||4));
     css+=`.signatures-table td{width:${(100/sigColumns).toFixed(2)}%!important}`;
     if(sigColumns<4)css+=`.signatures-table td:nth-child(n+${sigColumns+1}){display:none!important}`;
-    if(v.headerH>0)css+=`html #poView[id] .header-grid{height:${v.headerH}px!important;min-height:0!important;max-height:${v.headerH}px!important;overflow:hidden!important}`;
+    if(v.headerH>0)css+=`html #poView[id] .header-grid{height:${v.headerH}px!important;min-height:0!important;max-height:${v.headerH}px!important;overflow:hidden!important}@media print{html #poView .header-grid,html #poView.exporting .header-grid{height:${v.headerH}px!important;min-height:${v.headerH}px!important;max-height:${v.headerH}px!important;overflow:hidden!important}}`;
     if(v.metaRowH>0)css+=`.meta-table tbody tr,.tpl-img-meta tbody tr{height:${v.metaRowH}px!important}.meta-table tbody td,.tpl-img-meta tbody td{height:${v.metaRowH}px!important}`;
     if(v.totalsRowH>0)css+=`.totals-table tr,.totals-table td{height:${v.totalsRowH}px!important}`;
     if(v.tafqitH>0)css+=`.tafqit-box{min-height:${v.tafqitH}px!important}`;

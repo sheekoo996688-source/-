@@ -554,14 +554,9 @@ t.opts["CalcIter"]=q;break;case 13:t.opts["CalcMode"]=q;break;case 14:t.opts["Ca
   background:#f5f5f5;cursor:pointer;
 }
 .hz-hover-ctrl .hz-hc-btns button:hover{background:#e8f0fe;border-color:var(--primary,#0d47a1)}
-.hz-hover-anchor{position:relative}
 .hz-hover-gear{
-  position:absolute;top:2px;inset-inline-start:2px;z-index:9998;
-  width:22px;height:22px;border-radius:50%;border:1px solid var(--primary,#0d47a1);
-  background:#fff;color:var(--primary,#0d47a1);font-size:11px;cursor:pointer;
-  display:none;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.15);
+  display:none;align-items:center;justify-content:center;
 }
-.hz-hover-anchor:hover .hz-hover-gear{display:flex}
 
 /* Section highlight on hover */
 .hz-section-hover{outline:2px dashed var(--primary,#0d47a1)!important;outline-offset:2px}
@@ -9920,7 +9915,6 @@ window.addEventListener('beforeprint',trim);window.addEventListener('afterprint'
 /* ═══ Contextual Control Panel Module ═══ */
 (function(){
   'use strict';
-  const $ = id => document.getElementById(id);
   const ls = {
     get(k,d){try{const v=localStorage.getItem(k);return v!==null?JSON.parse(v):d;}catch(e){return d;}},
     set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}
@@ -9931,10 +9925,10 @@ window.addEventListener('beforeprint',trim);window.addEventListener('afterprint'
       label: '🖼️ الترويسة',
       selector: '#poView .header-grid',
       fields: [
-        {key:'headerScale', label:'الترويسة', min:50, max:200, step:5, def:100, var:'--header-scale', fmt:v=>v+'%'},
-        {key:'logoScale', label:'الشعار', min:40, max:200, step:5, def:100, var:'--logo-scale', fmt:v=>v+'%'},
-        {key:'titleScale', label:'العنوان', min:50, max:200, step:5, def:100, var:'--title-scale', fmt:v=>v+'%'},
-        {key:'companyScale', label:'الشركة', min:50, max:200, step:5, def:100, var:'--company-scale', fmt:v=>v+'%'}
+        {key:'headerScale', label:'الترويسة', min:50, max:200, step:5, def:100, fmt:'%'},
+        {key:'logoScale', label:'الشعار', min:40, max:200, step:5, def:100, fmt:'%'},
+        {key:'titleScale', label:'العنوان', min:50, max:200, step:5, def:100, fmt:'%'},
+        {key:'companyScale', label:'الشركة', min:50, max:200, step:5, def:100, fmt:'%'}
       ]
     },
     items: {
@@ -9951,9 +9945,9 @@ window.addEventListener('beforeprint',trim);window.addEventListener('afterprint'
       selector: '#poView .totals-table',
       fields: [
         {key:'fsTotals', label:'حجم الخط', min:7, max:22, step:0.5, def:11, fontKey:'fsTotals'},
-        {key:'totalsNumColor', label:'لون الأرقام', type:'color', def:'#1a202c', var:'--totals-num-color'},
-        {key:'totalsDiscColor', label:'لون الخصم', type:'color', def:'#c62828', var:'--totals-disc-color'},
-        {key:'totalsNetColor', label:'لون الصافي', type:'color', def:'#0d47a1', var:'--totals-net-color'}
+        {key:'totalsNumColor', label:'لون الأرقام', type:'color', def:'#1a202c', fontKey:'totalsNumColor'},
+        {key:'totalsDiscColor', label:'لون الخصم', type:'color', def:'#c62828', fontKey:'totalsDiscColor'},
+        {key:'totalsNetColor', label:'لون الصافي', type:'color', def:'#0d47a1', fontKey:'totalsNetColor'}
       ]
     },
     tafqit: {
@@ -9968,7 +9962,7 @@ window.addEventListener('beforeprint',trim);window.addEventListener('afterprint'
       label: '📋 الشروط',
       selector: '#poView .terms-section',
       fields: [
-        {key:'fsTerms', label:'حجم الخط', min:7, max:20, step:0.5, def:10, layoutKey:'termsFontSize'}
+        {key:'termsFontSize', label:'حجم الخط', min:7, max:20, step:0.5, def:10, layoutKey:'termsFontSize'}
       ]
     },
     signatures: {
@@ -9980,225 +9974,177 @@ window.addEventListener('beforeprint',trim);window.addEventListener('afterprint'
     }
   };
 
-  let currentSection = null;
   let panel = null;
-  let activeGear = null;
+  let floatingBtn = null;
+  let currentSection = null;
+  let hoverTimer = null;
 
-  function ensurePanel(){
-    if(panel) return panel;
-    panel = document.createElement('div');
-    panel.className = 'hz-hover-ctrl';
-    panel.id = 'hzHoverCtrlPanel';
-    document.body.appendChild(panel);
-    return panel;
+  function ensureUI(){
+    if(!panel){
+      panel = document.createElement('div');
+      panel.className = 'hz-hover-ctrl';
+      panel.id = 'hzHoverCtrlPanel';
+      document.body.appendChild(panel);
+    }
+    if(!floatingBtn){
+      floatingBtn = document.createElement('button');
+      floatingBtn.className = 'hz-hover-gear';
+      floatingBtn.id = 'hzHoverGearBtn';
+      floatingBtn.type = 'button';
+      floatingBtn.textContent = '⚙';
+      floatingBtn.title = 'تحكم سريع';
+      floatingBtn.style.cssText = 'position:fixed;z-index:9998;width:28px;height:28px;border-radius:50%;border:2px solid var(--primary,#0d47a1);background:#fff;color:var(--primary,#0d47a1);font-size:14px;cursor:pointer;display:none;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.2);';
+      floatingBtn.onclick = (e) => {
+        e.stopPropagation();
+        if(currentSection) showPanel(currentSection);
+      };
+      document.body.appendChild(floatingBtn);
+    }
   }
 
-  function getLayoutSettings(){
-    return ls.get('horizon_layout_settings',{}) || {};
-  }
-  function saveLayoutSettings(patch){
-    const v = {...getLayoutSettings(), ...patch};
+  function getLayout(){ return ls.get('horizon_layout_settings',{}) || {}; }
+  function getFonts(){ return ls.get('horizon_font_settings',{}) || {}; }
+
+  function saveLayout(patch){
+    const v = {...getLayout(), ...patch};
     ls.set('horizon_layout_settings', v);
     if(window.LAYOUT && LAYOUT.apply) LAYOUT.apply(v);
   }
-  function getFontSettings(){
-    return ls.get('horizon_font_settings',{}) || {};
-  }
-  function saveFontSettings(patch){
-    const v = {...getFontSettings(), ...patch};
+  function saveFonts(patch){
+    const v = {...getFonts(), ...patch};
     ls.set('horizon_font_settings', v);
     if(window.FONTS && FONTS.applyValues) FONTS.applyValues(v);
+    if(window.HzCtrl && HzCtrl._apply) HzCtrl._apply();
   }
 
-  function getCurrentValue(sec, field){
-    if(field.fontKey){
-      const f = getFontSettings();
-      return f[field.fontKey] !== undefined ? f[field.fontKey] : field.def;
-    }
-    if(field.layoutKey){
-      const l = getLayoutSettings();
-      return l[field.layoutKey] !== undefined ? l[field.layoutKey] : field.def;
-    }
-    if(sec === 'items'){
-      if(field.target === 'font'){
-        const f = getFontSettings();
-        return f.fsTable !== undefined ? f.fsTable : field.def;
-      }
-      if(field.target === 'pad'){
-        const v = ls.get('hz_ctrl_pad', 5);
-        return v;
-      }
-      if(field.target === 'row'){
-        return ls.get('hz_ctrl_rh', 0);
-      }
-    }
-    if(field.var){
-      const l = getLayoutSettings();
-      return l[field.key] !== undefined ? l[field.key] : field.def;
-    }
-    return field.def;
+  function getValue(secKey, field){
+    if(field.fontKey){ const f=getFonts(); return f[field.fontKey]!==undefined?f[field.fontKey]:field.def; }
+    if(field.layoutKey){ const l=getLayout(); return l[field.layoutKey]!==undefined?l[field.layoutKey]:field.def; }
+    if(field.target==='font'){ const f=getFonts(); return f.fsTable!==undefined?f.fsTable:field.def; }
+    if(field.target==='pad'){ return ls.get('hz_ctrl_pad',5); }
+    if(field.target==='row'){ return ls.get('hz_ctrl_rh',0); }
+    const l=getLayout(); return l[field.key]!==undefined?l[field.key]:field.def;
   }
 
-  function setValue(sec, field, val){
-    if(field.fontKey){
-      saveFontSettings({[field.fontKey]: val});
-      return;
-    }
-    if(field.layoutKey){
-      saveLayoutSettings({[field.layoutKey]: val});
-      return;
-    }
-    if(sec === 'items'){
-      if(field.target === 'font'){
-        const f = getFontSettings();
-        f.fsTable = val;
-        ls.set('horizon_font_settings', f);
-        ls.set('hz_ctrl_fs', val);
-        if(window.FONTS && FONTS.applyValues) FONTS.applyValues(f);
-        if(window.HzCtrl && HzCtrl._apply) HzCtrl._apply();
-        return;
-      }
-      if(field.target === 'pad'){
-        ls.set('hz_ctrl_pad', val);
-        const l = getLayoutSettings();
-        l.cellPad = val;
-        ls.set('horizon_layout_settings', l);
-        if(window.HzCtrl && HzCtrl._apply) HzCtrl._apply();
-        if(window.LAYOUT && LAYOUT.apply) LAYOUT.apply(l);
-        return;
-      }
-      if(field.target === 'row'){
-        ls.set('hz_ctrl_rh', val);
-        const l = getLayoutSettings();
-        l.rowMinH = val;
-        ls.set('horizon_layout_settings', l);
-        if(window.HzCtrl && HzCtrl._apply) HzCtrl._apply();
-        if(window.LAYOUT && LAYOUT.apply) LAYOUT.apply(l);
-        return;
-      }
-    }
-    if(field.var){
-      saveLayoutSettings({[field.key]: val});
-      return;
-    }
+  function setValue(secKey, field, val){
+    if(field.fontKey){ saveFonts({[field.fontKey]:val}); return; }
+    if(field.layoutKey){ saveLayout({[field.layoutKey]:val}); return; }
+    if(field.target==='font'){ const f=getFonts(); f.fsTable=val; ls.set('horizon_font_settings',f); ls.set('hz_ctrl_fs',val); if(window.FONTS&&FONTS.applyValues)FONTS.applyValues(f); if(window.HzCtrl&&HzCtrl._apply)HzCtrl._apply(); return; }
+    if(field.target==='pad'){ ls.set('hz_ctrl_pad',val); const l=getLayout(); l.cellPad=val; ls.set('horizon_layout_settings',l); if(window.HzCtrl&&HzCtrl._apply)HzCtrl._apply(); if(window.LAYOUT&&LAYOUT.apply)LAYOUT.apply(l); return; }
+    if(field.target==='row'){ ls.set('hz_ctrl_rh',val); const l=getLayout(); l.rowMinH=val; ls.set('horizon_layout_settings',l); if(window.HzCtrl&&HzCtrl._apply)HzCtrl._apply(); if(window.LAYOUT&&LAYOUT.apply)LAYOUT.apply(l); return; }
+    saveLayout({[field.key]:val});
   }
 
   function buildPanel(secKey){
     const sec = SECTIONS[secKey];
     if(!sec) return;
     currentSection = secKey;
-    const p = ensurePanel();
+    ensureUI();
     let html = `<div class="hz-hc-title"><span>${sec.label}</span><button onclick="window.HZ_HoverCtrl.hide()">✕</button></div>`;
-    sec.fields.forEach((f, i) => {
-      const val = getCurrentValue(secKey, f);
-      if(f.type === 'color'){
+    sec.fields.forEach((f,i)=>{
+      const val = getValue(secKey,f);
+      if(f.type==='color'){
         html += `<div class="hz-hc-row"><label>${f.label}</label><input type="color" value="${val}" onchange="window.HZ_HoverCtrl.set('${secKey}',${i},this.value)"></div>`;
       } else {
-        html += `<div class="hz-hc-row"><label>${f.label}</label><input type="range" min="${f.min}" max="${f.max}" step="${f.step}" value="${val}" oninput="document.getElementById('hzhv${secKey}${i}').textContent=this.value+('${f.fmt?'%':''}');window.HZ_HoverCtrl.set('${secKey}',${i},+this.value)"><input type="number" min="${f.min}" max="${f.max}" step="${f.step}" value="${val}" onchange="window.HZ_HoverCtrl.set('${secKey}',${i},+this.value)"><span class="hz-hc-val" id="hzhv${secKey}${i}">${val}${f.fmt?'%':''}</span></div>`;
+        const suffix = f.fmt||'';
+        html += `<div class="hz-hc-row"><label>${f.label}</label><input type="range" min="${f.min}" max="${f.max}" step="${f.step}" value="${val}" oninput="document.getElementById('hzhv${secKey}${i}').textContent=this.value+'${suffix}';window.HZ_HoverCtrl.set('${secKey}',${i},+this.value)"><input type="number" min="${f.min}" max="${f.max}" step="${f.step}" value="${val}" onchange="window.HZ_HoverCtrl.set('${secKey}',${i},+this.value)"><span class="hz-hc-val" id="hzhv${secKey}${i}">${val}${suffix}</span></div>`;
       }
     });
     html += `<div class="hz-hc-btns"><button onclick="window.HZ_HoverCtrl.reset('${secKey}')">↺افتراضي</button><button onclick="window.HZ_HoverCtrl.hide()">تم</button></div>`;
-    p.innerHTML = html;
+    panel.innerHTML = html;
   }
 
-  function showForSection(secKey, anchorEl){
-    const sec = SECTIONS[secKey];
-    if(!sec) return;
-    // Hide previous highlight
-    document.querySelectorAll('.hz-section-hover').forEach(e => e.classList.remove('hz-section-hover'));
-    // Find the actual section element
-    const target = document.querySelector(sec.selector);
-    if(target) target.classList.add('hz-section-hover');
-    // Build and position panel
+  function showPanel(secKey){
     buildPanel(secKey);
-    const p = ensurePanel();
-    p.classList.add('show');
-    // Position near the section
-    const rect = target ? target.getBoundingClientRect() : anchorEl.getBoundingClientRect();
-    let top = rect.bottom + 8;
-    let left = rect.left;
-    if(left + 320 > window.innerWidth) left = window.innerWidth - 330;
-    if(left < 8) left = 8;
-    if(top + 300 > window.innerHeight) top = rect.top - 300;
-    if(top < 8) top = 8;
-    p.style.top = top + 'px';
-    p.style.left = left + 'px';
+    panel.classList.add('show');
+    const sec = SECTIONS[secKey];
+    const target = document.querySelector(sec.selector);
+    if(target){
+      const rect = target.getBoundingClientRect();
+      let top = rect.bottom + 8, left = rect.left;
+      if(left + 330 > window.innerWidth) left = window.innerWidth - 340;
+      if(left < 8) left = 8;
+      if(top + 320 > window.innerHeight) top = Math.max(8, rect.top - 320);
+      panel.style.top = top+'px';
+      panel.style.left = left+'px';
+      target.classList.add('hz-section-hover');
+    }
+    if(floatingBtn) floatingBtn.style.display = 'none';
   }
 
   function hide(){
     if(panel) panel.classList.remove('show');
-    document.querySelectorAll('.hz-section-hover').forEach(e => e.classList.remove('hz-section-hover'));
+    if(floatingBtn) floatingBtn.style.display = 'none';
+    document.querySelectorAll('.hz-section-hover').forEach(e=>e.classList.remove('hz-section-hover'));
     currentSection = null;
   }
 
-  function set(secKey, fieldIdx, val){
+  function set(secKey, idx, val){
     const sec = SECTIONS[secKey];
-    if(!sec || !sec.fields[fieldIdx]) return;
-    const f = sec.fields[fieldIdx];
-    setValue(secKey, f, val);
-    // Update the value display
-    const valEl = document.getElementById('hzhv'+secKey+fieldIdx);
-    if(valEl) valEl.textContent = val + (f.fmt?'%':'');
+    if(!sec || !sec.fields[idx]) return;
+    setValue(secKey, sec.fields[idx], val);
+    const valEl = document.getElementById('hzhv'+secKey+idx);
+    if(valEl) valEl.textContent = val + (sec.fields[idx].fmt||'');
   }
 
   function reset(secKey){
     const sec = SECTIONS[secKey];
     if(!sec) return;
-    sec.fields.forEach(f => {
-      setValue(secKey, f, f.def);
-    });
+    sec.fields.forEach(f=>setValue(secKey,f,f.def));
     buildPanel(secKey);
   }
 
-  // Attach hover gears to sections
-  function attachGears(){
-    // Only in PO view
-    const poView = document.getElementById('poView');
-    if(!poView) return;
-    if(poView.style.display === 'none') return;
-
-    Object.keys(SECTIONS).forEach(secKey => {
+  // Hover tracking - show floating button when hovering sections
+  function initHoverTracking(){
+    ensureUI();
+    Object.keys(SECTIONS).forEach(secKey=>{
       const sec = SECTIONS[secKey];
       const target = document.querySelector(sec.selector);
-      if(!target) return;
-      if(target.querySelector('.hz-hover-gear')) return;
-      // Make target position relative if needed
-      const pos = getComputedStyle(target).position;
-      if(pos === 'static') target.style.position = 'relative';
-      const gear = document.createElement('button');
-      gear.className = 'hz-hover-gear';
-      gear.type = 'button';
-      gear.textContent = '⚙';
-      gear.title = 'تحكم في ' + sec.label;
-      gear.onclick = (e) => {
-        e.stopPropagation();
-        showForSection(secKey, gear);
-      };
-      target.appendChild(gear);
+      if(!target || target._hzHoverInit) return;
+      target._hzHoverInit = true;
+      target.addEventListener('mouseenter', (e)=>{
+        if(e.target.closest('.hz-hover-ctrl')) return;
+        currentSection = secKey;
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(()=>{
+          if(floatingBtn && !panel.classList.contains('show')){
+            const rect = target.getBoundingClientRect();
+            floatingBtn.style.display = 'flex';
+            floatingBtn.style.top = (rect.top + 4) + 'px';
+            floatingBtn.style.left = (rect.right - 34) + 'px';
+          }
+        }, 400);
+      });
+      target.addEventListener('mouseleave', ()=>{
+        clearTimeout(hoverTimer);
+        if(floatingBtn && !panel.contains(document.activeElement)){
+          // Keep button visible briefly, hide if mouse moves far
+        }
+      });
     });
   }
 
-  // Global API
-  window.HZ_HoverCtrl = { show: showForSection, hide, set, reset, attach: attachGears };
+  // Hide floating button when clicking elsewhere
+  document.addEventListener('click', (e)=>{
+    if(floatingBtn && !floatingBtn.contains(e.target) && !panel.contains(e.target)){
+      floatingBtn.style.display = 'none';
+    }
+  });
 
-  // Auto-attach when PO view becomes visible
-  const origShowView = window.UI && UI.showView ? UI.showView.bind(UI) : null;
-  if(origShowView){
-    UI.showView = function(v){
-      origShowView(v);
-      setTimeout(attachGears, 100);
-    };
-  }
+  window.HZ_HoverCtrl = { show: showPanel, hide, set, reset, init: initHoverTracking };
 
-  // Initial attach
-  setTimeout(attachGears, 500);
-  // Re-attach on DOM changes (items table rows added/removed)
+  // Init when PO view is shown
+  setTimeout(initHoverTracking, 800);
   const poView = document.getElementById('poView');
   if(poView){
-    const obs = new MutationObserver(() => {
-      if(poView.style.display !== 'none') attachGears();
+    const obs = new MutationObserver(()=>{
+      if(poView.style.display !== 'none') setTimeout(initHoverTracking, 300);
     });
-    obs.observe(poView, {childList: true, subtree: true});
+    obs.observe(poView, {childList:true, subtree:true, attributes:true, attributeFilter:['style']});
+  }
+  if(window.UI && UI.showView){
+    const orig = UI.showView.bind(UI);
+    UI.showView = function(v){ orig(v); setTimeout(initHoverTracking, 200); };
   }
 })();
 

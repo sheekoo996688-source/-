@@ -2009,7 +2009,7 @@ body.dark-mode .hz-proj-toolbar input,body.dark-mode .hz-proj-toolbar select{bac
 <div class="no-print horizon-toolbar">
   <div class="toolbar-brand">
     <span class="toolbar-mark">H</span>
-    <div><strong>HORIZON ERP v215</strong><small>نظام متكامل لإدارة المشتريات والموردين</small></div>
+    <div><strong>HORIZON ERP v216</strong><small>نظام متكامل لإدارة المشتريات والموردين</small></div>
     <button class="btn btn-sm btn-secondary" onclick="UI.toggleToolbar()" id="toggleToolbarBtn" style="margin-inline-start: auto; margin-left: 10px;">➖ تصغير القوائم</button>
     <span id="backupStatusBadge" class="no-print" onclick="HZ.openSettings()" style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#fff3e0;color:#e65100;white-space:nowrap;cursor:pointer" title="اضغط لفتح إعداد النسخ الاحتياطي">🛡️ جاري الفحص...</span>
     <button type="button" id="hzTopBackupBtn" class="btn btn-sm btn-success no-print" onclick="EXPORT.fullBackup()" title="تنزيل نسخة احتياطية كاملة (JSON) من كل البيانات">💾 نسخ احتياطي</button><button type="button" id="hzTopRestoreBtn" class="btn btn-sm btn-warning no-print" onclick="document.getElementById('globalImport').click()" title="استعادة من ملف نسخة احتياطية JSON — يُنشئ البرنامج نسخة أمان قبل الاستبدال">♻️ استعادة</button><div class="user-badge" onclick="PROFILES_MANAGER.open()" title="تبديل الملف المحلي"><span class="user-avatar" id="userAvatar">?</span><span id="userName">—</span><span>⌄</span></div>
@@ -3445,12 +3445,13 @@ const THEME={
     this._applyPoHeaderDOM(bg,hasColor,txt,parts);
   },
   _applyPoHeaderDOM(bg,hasColor,txt,parts,target){
+    if(bg===undefined){const st=window._hzPoHeaderState||{};bg=st.bg;hasColor=st.hasColor;txt=st.txt;}
     const poView=target||document.getElementById('poView');
     if(!poView)return;
     const p=parts||window._hzPoHeaderState?.parts||{};
     const setBg=(el,color)=>{if(!el)return;el.style.setProperty('background',color||'transparent','important');el.style.setProperty('background-color',color||'transparent','important');el.style.webkitPrintColorAdjust='exact';el.style.printColorAdjust='exact';};
     const hg=poView.querySelector('.header-grid');
-    if(hg){hg.style.setProperty('background',bg||'transparent','important');hg.style.borderRadius=hasColor?'8px':'';hg.style.padding=hasColor?'12px 16px 14px':'';hg.style.marginBottom=hasColor?'12px':'';hg.style.webkitPrintColorAdjust='exact';hg.style.printColorAdjust='exact';}
+    if(hg){const L=(window.LAYOUT&&LAYOUT._saved)?LAYOUT._saved():{};const bgOn=!!L.headerBgOn;hg.style.setProperty('background',bgOn?(L.headerBg||'#ffffff'):(bg||'transparent'),'important');hg.style.borderRadius=hasColor?'8px':'';hg.style.padding=hasColor?'12px 16px 14px':'';const pt=Number(L.headerPadTop)>0?Number(L.headerPadTop)+'px':null;const pb=Number(L.headerPadBottom)>0?Number(L.headerPadBottom)+'px':null;if(pt)hg.style.setProperty('padding-top',pt,'important');if(pb)hg.style.setProperty('padding-bottom',pb,'important');hg.style.marginBottom=hasColor?'12px':'';hg.style.webkitPrintColorAdjust='exact';hg.style.printColorAdjust='exact';if(bgOn){const tb=poView.querySelector('.po-title-block');if(tb){setBg(tb,L.headerBg||'#ffffff');[...tb.querySelectorAll('.main-header-title')].forEach(el=>setBg(el,L.headerBg||'#ffffff'));}}}
     setBg(poView.querySelector('.logo-box'),p.logoBg);
     const title=poView.querySelector('.po-title-block');
     if(title){
@@ -3571,7 +3572,7 @@ const FMT={
 
 const LAYOUT={
   KEY:'horizon_layout_settings',built:false,
-  DEF:{paper:'A4',orient:'portrait',mT:5,mR:5,mB:5,mL:5,printZoom:100,fillPage:false,sheetW:1000,padV:15,padH:20,cellPad:5,borderW:1,borderStyle:'solid',headerLineW:3,descAlign:'right',itemsAlign:'center',zebra:true,matchHighlightCols:true,showLogo:true,showCompany:true,showMeta:true,showTafqit:true,showTerms:true,showSigs:true,showPageNumbers:true,logoH:75,sigH:75,termsPadV:8,termsPadH:8,termsGapTop:12,termsGapBottom:12,sigPadV:7,sigPadH:6,sigGap:6,sigColumns:4,headerScale:100,logoScale:100,titleScale:100,companyScale:100,headerGap:8,cols:[3.5,10.5,8,20,8,6,6,9,8.5,8.5,9],hide:[],titleAlign:'center',logoW:260,metaLabelW:0,metaPad:0,logoPos:'start',titlePos:'center',companyPos:'end',headerUniform:true,tableLineH:0,rowMinH:0,rowHeights:{},headerH:0,metaRowH:0,totalsRowH:0,metaRowHeights:[],totalsRowHeights:[],metaWidthsClassic:[],metaWidthsImage:[],totalsColWidths:[],metaFontSize:0,metaCellPad:0,metaTextAlign:"auto",metaVAlign:"middle",metaBorderW:0,metaBorderStyle:"inherit",totalsFontSize:0,totalsCellPad:0,totalsLabelAlign:"auto",totalsValueAlign:"auto",totalsVAlign:"middle",totalsBorderW:0,totalsBorderStyle:"inherit",tafqitCustom:false,tafqitBg:'#f9e9c7',tafqitText:'#4e342e',tafqitH:0,termsH:0,thCustom:false,thBg:'#13515c',thText:'#ffffff',totalsW:0,gapSec:0,showTotals:true,showFooter:false,showPoOptions:true,showPoActionBtns:true,showInclNotes:true,showSuppBalanceBox:true,showPaymentAndNotes:true,watermark:'',wmSize:90,wmOpacity:8,printGray:false,poStyle:'modern',itemsW:100,itemsLineW:1,itemsLineColor:'#546e7a',metaLineW:1,metaLineColor:'#546e7a',totalsLineW:1,totalsLineColor:'#546e7a',tafqitLineW:4,tafqitLineColor:'#13515c',termsLineW:1,termsLineColor:'#546e7a',termsFontSize:10,termsFontColor:'#333333',paymentFontSize:12,paymentFontColor:'#0d47a1',sigLineW:1,sigLineColor:'#546e7a',headerLineColor:'#13515c'},
+  DEF:{paper:'A4',orient:'portrait',mT:5,mR:5,mB:5,mL:5,printZoom:100,fillPage:false,sheetW:1000,padV:15,padH:20,cellPad:5,borderW:1,borderStyle:'solid',headerLineW:3,descAlign:'right',itemsAlign:'center',zebra:true,matchHighlightCols:true,showLogo:true,showCompany:true,showMeta:true,showTafqit:true,showTerms:true,showSigs:true,showPageNumbers:true,logoH:75,sigH:75,termsPadV:8,termsPadH:8,termsGapTop:12,termsGapBottom:12,sigPadV:7,sigPadH:6,sigGap:6,sigColumns:4,headerScale:100,logoScale:100,titleScale:100,companyScale:100,headerGap:8,cols:[3.5,10.5,8,20,8,6,6,9,8.5,8.5,9],hide:[],titleAlign:'center',logoW:260,metaLabelW:0,metaPad:0,logoPos:'start',titlePos:'center',companyPos:'end',headerUniform:true,tableLineH:0,rowMinH:0,rowHeights:{},headerH:0,headerPadTop:0,headerPadBottom:0,headerBgOn:false,headerBg:'#ffffff',metaRowH:0,totalsRowH:0,metaRowHeights:[],totalsRowHeights:[],metaWidthsClassic:[],metaWidthsImage:[],totalsColWidths:[],metaFontSize:0,metaCellPad:0,metaTextAlign:"auto",metaVAlign:"middle",metaBorderW:0,metaBorderStyle:"inherit",totalsFontSize:0,totalsCellPad:0,totalsLabelAlign:"auto",totalsValueAlign:"auto",totalsVAlign:"middle",totalsBorderW:0,totalsBorderStyle:"inherit",tafqitCustom:false,tafqitBg:'#f9e9c7',tafqitText:'#4e342e',tafqitH:0,termsH:0,thCustom:false,thBg:'#13515c',thText:'#ffffff',totalsW:0,gapSec:0,showTotals:true,showFooter:false,showPoOptions:true,showPoActionBtns:true,showInclNotes:true,showSuppBalanceBox:true,showPaymentAndNotes:true,watermark:'',wmSize:90,wmOpacity:8,printGray:false,poStyle:'modern',itemsW:100,itemsLineW:1,itemsLineColor:'#546e7a',metaLineW:1,metaLineColor:'#546e7a',totalsLineW:1,totalsLineColor:'#546e7a',tafqitLineW:4,tafqitLineColor:'#13515c',termsLineW:1,termsLineColor:'#546e7a',termsFontSize:10,termsFontColor:'#333333',paymentFontSize:12,paymentFontColor:'#0d47a1',sigLineW:1,sigLineColor:'#546e7a',headerLineColor:'#13515c'},
   PRE:{default:{},compact:{cellPad:2,padV:8,padH:12,mT:4,mR:4,mB:4,mL:4,logoH:55,headerLineW:2},roomy:{cellPad:8,padV:22,padH:28,logoH:90}},
   DESIGN_NAMES:{blue:'أزرق هادئ',green:'أخضر مريح',gray:'رمادي رسمي',gold:'ذهبي دافئ',navy:'كحلي ملكي',teal:'تركواز بحري',lavender:'لافندر أنيق',wine:'عنابي فاخر',sage:'مريمي طبيعي',ocean:'محيط سماوي',sand:'رملي كلاسيكي',graphite:'جرافيت عصري',emerald:'زمردي فاخر',rose:'وردي راقٍ',indigo:'نيلي كلاسيكي',copper:'نحاسي أنيق',mint:'نعناعي منعش',midnight:'منتصف الليل',navyGold:'كحلي وذهبي',sageGreen:'أخضر مريمي',tealWhite:'تركواز وأبيض',ivoryWine:'عنابي وعاجي',horizon:'بترولي ونحاسي',executive:'تنفيذي كحلي',desert:'رمال وشمس',coral:'مرجان وبحر',forestCream:'غابة وعاجي',copperNight:'فحمي ونحاس',lilacSilver:'ليلكي وفضي',monochrome:'أبيض وأسود',royalLime:'أزرق وليموني',
     royalGold:'✨ الملكي الذهبي',tealIvory:'🌿 البترولي العاجي',royalEmerald:'💎 الزمردي الملكي',burgundyCream:'🍷 العنابي الكريمي',graphiteCopper:'🔥 الجرافيت النحاسي',slateBlue:'🔵 الأزرق الهادئ',crownGold:'👑 التاج الملكي',emeraldAntique:'💎 الزمرد العتيق',orientWine:'🍷 نبيذ الشرق',nightCopper:'🔥 النحاس الليلي',platinumExec:'⭐ البلاتيني التنفيذي',mintRoyal:'🌿 النعناع الملكي'},
@@ -3639,7 +3640,9 @@ const LAYOUT={
     {k:'titleScale',t:'num',l:'مقياس عناوين أمر التوريد والشراء (%)',min:50,max:200,step:5},
     {k:'companyScale',t:'num',l:'مقياس اسم الشركة والبيانات النصية (%)',min:50,max:200,step:5},
     {k:'headerGap',t:'num',l:'المسافة بين أجزاء الترويسة (px)',min:0,max:30,step:1},
-    {k:'headerH',t:'num',l:'ارتفاع ترويسة الأمر (px) — 0 = تلقائي',min:0,max:240,step:2},
+    {k:'headerH',t:'num',l:'ارتفاع ترويسة الأمر (px) — 0 = تلقائي',min:0,max:240,step:2},{k:'headerPadTop',t:'num',l:'حشو الترويسة العلوي (px) — 0 = تلقائي',min:0,max:120,step:1},
+    {k:'headerPadBottom',t:'num',l:'حشو الترويسة السفلي (px) — 0 = تلقائي',min:0,max:120,step:1},
+    {k:'headerBgOn',t:'chk',l:'تطبيق لون خلفية الترويسة (تجاوز القالب)'},{k:'headerBg',t:'color',l:'لون خلفية الترويسة'},
     {k:'metaRowH',t:'num',l:'الارتفاع الافتراضي لصفوف بيانات الأمر (px)',min:0,max:120,step:2},
     {k:'totalsRowH',t:'num',l:'الارتفاع الافتراضي لصفوف الإجماليات (px)',min:0,max:120,step:2},
     {k:'tafqitH',t:'num',l:'ارتفاع صندوق التفقيط (px) — 0 = تلقائي',min:0,max:160,step:2},
@@ -3807,7 +3810,8 @@ const LAYOUT={
     const sigColumns=Math.max(1,Math.min(4,Number(v.sigColumns)||4));
     css+=`.signatures-table td{width:${(100/sigColumns).toFixed(2)}%!important}`;
     if(sigColumns<4)css+=`.signatures-table td:nth-child(n+${sigColumns+1}){display:none!important}`;
-    if(v.headerH>0)css+=`html #poView[id] .header-grid{height:${v.headerH}px!important;min-height:0!important;max-height:${v.headerH}px!important;overflow:hidden!important}@media print{html #poView .header-grid,html #poView.exporting .header-grid{height:${v.headerH}px!important;min-height:${v.headerH}px!important;max-height:${v.headerH}px!important;overflow:hidden!important}}`;
+    if(v.headerH>0)css+=`html #poView[id] .header-grid{height:${v.headerH}px!important;min-height:0!important;max-height:${v.headerH}px!important;overflow:hidden!important}@media print{html #poView .header-grid,html #poView.exporting .header-grid{height:${v.headerH}px!important;min-height:${v.headerH}px!important;max-height:${v.headerH}px!important;overflow:hidden!important}}`;if(Number(v.headerPadTop)>0||Number(v.headerPadBottom)>0)css+=`html #poView[id] .header-grid{${Number(v.headerPadTop)>0?`padding-top:${Number(v.headerPadTop)}px!important;`:''}${Number(v.headerPadBottom)>0?`padding-bottom:${Number(v.headerPadBottom)}px!important;`:''}}`;
+    if(v.headerBgOn)css+=`html #poView[id] .header-grid,html #poView[id] .header-grid .po-title-block,html #poView[id] .header-grid .po-title-block .main-header-title{background:${v.headerBg||'#ffffff'}!important}`;
     if(v.metaRowH>0)css+=`.meta-table tbody tr,.tpl-img-meta tbody tr{height:${v.metaRowH}px!important}.meta-table tbody td,.tpl-img-meta tbody td{height:${v.metaRowH}px!important}`;
     if(v.totalsRowH>0)css+=`.totals-table tr,.totals-table td{height:${v.totalsRowH}px!important}`;
     if(v.tafqitH>0)css+=`.tafqit-box{min-height:${v.tafqitH}px!important}`;
@@ -3845,7 +3849,7 @@ const LAYOUT={
     if(v.totalsVAlign)css+=`.totals-table td{vertical-align:${v.totalsVAlign}!important}`;
     if(Number(v.totalsBorderW)>0)css+=`.totals-table td{border-width:${Number(v.totalsBorderW)}px!important}`;
     if(v.totalsBorderStyle&&v.totalsBorderStyle!=='inherit')css+=`.totals-table td{border-style:${v.totalsBorderStyle}!important}`;
-    const st=$('layoutDyn');if(st)st.textContent=css;
+    const st=$('layoutDyn');if(st)st.textContent=css;try{if(window.THEME&&THEME._applyPoHeaderDOM)THEME._applyPoHeaderDOM();}catch(_){};
   },
   load(){const v=this._saved();ls.set('horizon_print_orientation_migrated_v1',true);this.apply(v);},
   PK:'horizon_format_profiles',

@@ -2009,7 +2009,7 @@ body.dark-mode .hz-proj-toolbar input,body.dark-mode .hz-proj-toolbar select{bac
 <div class="no-print horizon-toolbar">
   <div class="toolbar-brand">
     <span class="toolbar-mark">H</span>
-    <div><strong>HORIZON ERP v216</strong><small>نظام متكامل لإدارة المشتريات والموردين</small></div>
+    <div><strong>HORIZON ERP v217</strong><small>نظام متكامل لإدارة المشتريات والموردين</small></div>
     <button class="btn btn-sm btn-secondary" onclick="UI.toggleToolbar()" id="toggleToolbarBtn" style="margin-inline-start: auto; margin-left: 10px;">➖ تصغير القوائم</button>
     <span id="backupStatusBadge" class="no-print" onclick="HZ.openSettings()" style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#fff3e0;color:#e65100;white-space:nowrap;cursor:pointer" title="اضغط لفتح إعداد النسخ الاحتياطي">🛡️ جاري الفحص...</span>
     <button type="button" id="hzTopBackupBtn" class="btn btn-sm btn-success no-print" onclick="EXPORT.fullBackup()" title="تنزيل نسخة احتياطية كاملة (JSON) من كل البيانات">💾 نسخ احتياطي</button><button type="button" id="hzTopRestoreBtn" class="btn btn-sm btn-warning no-print" onclick="document.getElementById('globalImport').click()" title="استعادة من ملف نسخة احتياطية JSON — يُنشئ البرنامج نسخة أمان قبل الاستبدال">♻️ استعادة</button><div class="user-badge" onclick="PROFILES_MANAGER.open()" title="تبديل الملف المحلي"><span class="user-avatar" id="userAvatar">?</span><span id="userName">—</span><span>⌄</span></div>
@@ -2533,8 +2533,8 @@ body.dark-mode .hz-proj-toolbar input,body.dark-mode .hz-proj-toolbar select{bac
 'use strict';
 const $=id=>document.getElementById(id);
 const fmt2=n=>{const v=Math.round((Number(n)||0)*100)/100;if(v===0)return '';const s=v.toFixed(2);return s.replace(/\.?0+$/,'');};const fmt2z=n=>{const v=Math.round((Number(n)||0)*100)/100;if(v===0)return '0';const s=v.toFixed(2);return s.replace(/\.?0+$/,'');};
-const fmtMoney=n=>(Number(n)||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2});
-const fmtTotal=n=>Number(n||0).toLocaleString('ar-EG',{minimumFractionDigits:0,maximumFractionDigits:2});
+const fmtMoney=n=>(Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtTotal=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
 const escape=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const normDigits=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
@@ -4300,16 +4300,16 @@ const HZ={
   backupState(){const el=$('hzBackupState');if(!el)return;Reports.getRoot().then(r=>{el.textContent=r?`المجلد المحدد: ${r.name} — النسخ التلقائي مفعّل عند توفر الإذن.`:'لم يتم تحديد مجلد بعد.';});},
   openSettings(){if($('hzPriceThreshold'))$('hzPriceThreshold').value=this.prefs().priceThreshold;$('hzFeatureModal').classList.add('show');this.backupState();},
   saveSettings(){const v=Math.max(0,Math.min(500,Number($('hzPriceThreshold').value)||0));this.savePrefs({priceThreshold:v});UI.closeModal('hzFeatureModal');this.refreshRows();showToast(`تم حفظ حد تنبيه السعر: ${v}%`,'success');},
-  shareMsg(d){const calc=PO.calculate();const sym=curSymbol(d.currency||'EGP');const itemCount=(d.items||[]).filter(i=>String(i.desc||'').trim()).length;const companyEl=document.querySelector('#poView [data-rt="c_company1"],[data-rt="i_company1"]');const companyName=companyEl?companyEl.textContent.trim():'';const RLE='\u202B';const PDF_='\u202C';const sep='\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500';const lines=[];lines.push(RLE+'\uD83D\uDCCB أمر الشراء رقم: '+d.poNumber+PDF_);lines.push(RLE+sep+PDF_);lines.push(RLE+'السادة / '+d.suppName+PDF_);if(d.poDate)lines.push(RLE+'\uD83D\uDCC5 التاريخ: '+d.poDate+PDF_);if(d.projName)lines.push(RLE+'\uD83C\uDFD7\uFE0F المشروع: '+d.projName+PDF_);lines.push(RLE+sep+PDF_);if(itemCount>0)lines.push(RLE+'\uD83D\uDCE6 عدد الأصناف: '+itemCount+PDF_);if(calc.subtotal>0&&Math.abs(calc.subtotal-calc.grand)>0.01)lines.push(RLE+'\uD83D\uDCB0 الإجمالي الفرعي: '+fmtTotal(calc.subtotal)+' '+sym+PDF_);if(calc.globalDiscount>0)lines.push(RLE+'\uD83C\uDFF7\uFE0F الخصم: '+fmtTotal(calc.globalDiscount)+' '+sym+PDF_);if(calc.vat>0)lines.push(RLE+'\uD83E\uDDFE ضريبة ('+calc.vatRate+'%): '+fmtTotal(calc.vat)+' '+sym+PDF_);if(calc.grand>0)lines.push(RLE+'\u2705 الإجمالي النهائي: '+fmtTotal(calc.grand)+' '+sym+PDF_);if(d.paymentTerm)lines.push(RLE+'\uD83D\uDCB3 الدفع: '+d.paymentTerm+PDF_);lines.push(RLE+sep+PDF_);lines.push(RLE+'يرجى تأكيد الاستلام والرد.'+PDF_);lines.push('');if(companyName)lines.push(RLE+companyName+PDF_);return lines.join('\n');},
+  shareMsg(d){const calc=PO.calculate();const sym=curSymbol(d.currency||'EGP');const its=(d.items||[]).filter(i=>String(i.desc||'').trim());const companyEl=document.querySelector('#poView [data-rt="c_company1"],[data-rt="i_company1"]');const companyName=companyEl?companyEl.textContent.trim():'';const RLE='\u202B';const PDF_='\u202C';const sep='\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500';const lines=[];lines.push(RLE+'\uD83D\uDCCB أمر توريد رقم: '+(d.poNumber||'')+PDF_);lines.push(RLE+sep+PDF_);if(d.suppName)lines.push(RLE+'السادة / '+d.suppName+PDF_);if(d.poDate)lines.push(RLE+'\uD83D\uDCC5 التاريخ: '+d.poDate+PDF_);if(d.projName)lines.push(RLE+'\uD83C\uDFD7\uFE0F المشروع: '+d.projName+PDF_);if(d.projCode)lines.push(RLE+'\uD83D\uDD39 كود المشروع: '+d.projCode+PDF_);if(d.preparedBy)lines.push(RLE+'\uD83D\uDC64 إعداد: '+d.preparedBy+PDF_);if(d.suppPhone)lines.push(RLE+'\uD83D\uDCDE تليفون المورد: '+d.suppPhone+PDF_);if(d.suppContact)lines.push(RLE+'🤝 مسؤول الاتصال: '+d.suppContact+PDF_);lines.push(RLE+sep+PDF_);if(its.length){lines.push(RLE+'\uD83D\uDCE6 الأصناف ('+its.length+'):'+PDF_);its.forEach((it,idx)=>{const qty=[String(it.qty==null?'':it.qty).trim(),String(it.unit||'').trim()].filter(Boolean).join(' ');const price=Number(it.price)||0;let tot=Number(it.total)||0;if(!tot&&price&&it.qty!=null)tot=Math.round(price*Number(it.qty)*100)/100;let seg=(idx+1)+') '+String(it.desc).trim();if(qty)seg+=' — '+qty;if(price)seg+=' × '+fmtTotal(price);if(tot)seg+=' = '+fmtTotal(tot)+' '+sym;lines.push(RLE+seg+PDF_);});lines.push(RLE+sep+PDF_);}if(calc.subtotal>0&&Math.abs(calc.subtotal-calc.grand)>0.01)lines.push(RLE+'\uD83D\uDCB0 الإجمالي الفرعي: '+fmtTotal(calc.subtotal)+' '+sym+PDF_);if(calc.globalDiscount>0)lines.push(RLE+'\uD83C\uDFF7\uFE0F الخصم: '+fmtTotal(calc.globalDiscount)+' '+sym+PDF_);if(calc.vat>0)lines.push(RLE+'\uD83E\uDDFE ضريبة ('+calc.vatRate+'%): '+fmtTotal(calc.vat)+' '+sym+PDF_);if(calc.grand>0)lines.push(RLE+'\u2705 الإجمالي النهائي: '+fmtTotal(calc.grand)+' '+sym+PDF_);if(d.paymentTerm)lines.push(RLE+'\uD83D\uDCB3 الدفع: '+d.paymentTerm+PDF_);lines.push(RLE+sep+PDF_);lines.push(RLE+'يرجى تأكيد الاستلام والرد.'+PDF_);lines.push('');if(companyName)lines.push(RLE+companyName+PDF_);return lines.join('\n');},
   openShare(){const d=PO.collect();if(!$('suppName')?.value.trim()||!d.poNumber){showToast('أدخل اسم المورد ورقم الأمر أولاً','warning');return;}
     const old=$('hzShareModal');if(old)old.remove();const x=document.createElement('div');x.id='hzShareModal';x.className='modal';
-    x.innerHTML=`<div class="modal-content" style="max-width:560px"><span class="modal-close" onclick="UI.closeModal('hzShareModal')">×</span><h3>📤 مشاركة أمر الشراء</h3><p id="hzShareInfo" style="line-height:1.8"></p><div id="hzShareState" class="hz-feature-note">⏳ جاري تجهيز ملف PDF لأمر الشراء…</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button id="hzShareNativeBtn" class="btn btn-success" disabled onclick="HZ.shareNative()">📎 مشاركة أمر الشراء (PDF مرفق)</button><button class="btn btn-secondary" onclick="HZ.share('whatsapp')">📱 واتساب</button><button class="btn btn-primary" onclick="HZ.share('email')">✉️ بريد</button><button class="btn btn-ghost" onclick="HZ.share('download')">📄 PDF فقط</button></div><div class="hz-feature-note" style="margin-top:8px">على الموبايل يُرفق الـPDF تلقائياً داخل واتساب/البريد من الزر الأول. على الكمبيوتر يمنع المتصفح الإرفاق التلقائي، فيُنزَّل الملف وتُفتح الرسالة لتُرفقه.</div></div>`;
+    x.innerHTML=`<div class="modal-content" style="max-width:560px"><span class="modal-close" onclick="UI.closeModal('hzShareModal')">×</span><h3>📤 مشاركة أمر التوريد</h3><p id="hzShareInfo" style="line-height:1.8"></p><div id="hzShareState" class="hz-feature-note">⏳ جاري تجهيز ملف PDF لأمر التوريد…</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button id="hzShareNativeBtn" class="btn btn-success" disabled onclick="HZ.shareNative()">📎 مشاركة أمر التوريد (PDF مرفق)</button><button class="btn btn-secondary" onclick="HZ.share('whatsapp')">📱 واتساب</button><button class="btn btn-primary" onclick="HZ.share('email')">✉️ بريد</button><button class="btn btn-ghost" onclick="HZ.share('download')">📄 PDF فقط</button></div><div class="hz-feature-note" style="margin-top:8px">على الموبايل يُرفق الـPDF تلقائياً داخل واتساب/البريد من الزر الأول. على الكمبيوتر يمنع المتصفح الإرفاق التلقائي، فيُنزَّل الملف وتُفتح الرسالة لتُرفقه.</div></div>`;
     document.body.appendChild(x);$('hzShareInfo').textContent=`المورد: ${d.suppName} — رقم الأمر: ${d.poNumber}`;x.classList.add('show');
     this._shareBlob=null;const tok=this._shareTok=(this._shareTok||0)+1;
     this.makePDF().then(b=>{if(tok!==this._shareTok)return;this._shareBlob=b;const s=$('hzShareState');if(s)s.textContent='✅ ملف PDF جاهز ('+Math.round(b.size/1024)+' ك.ب)';const btn=$('hzShareNativeBtn');if(btn)btn.disabled=false;}).catch(e=>{const s=$('hzShareState');if(s)s.textContent='تعذر تجهيز PDF: '+e.message;});},
   async shareNative(){const d=PO.collect();if(!this._shareBlob){showToast('الملف قيد التجهيز، انتظر ثوانٍ','info');return;}
     const name=Reports.poFileName('pdf');const file=new File([this._shareBlob],name,{type:'application/pdf'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:`أمر شراء ${d.poNumber}`,text:this.shareMsg(d)});showToast('تمت المشاركة','success');return;}catch(e){if(e&&e.name==='AbortError')return;}}
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:`أمر توريد ${d.poNumber}`,text:this.shareMsg(d)});showToast('تمت المشاركة','success');return;}catch(e){if(e&&e.name==='AbortError')return;}}
     showToast('هذا المتصفح لا يدعم إرفاق الملف تلقائياً — سيُنزَّل الـPDF وتُفتح الرسالة','warning');this.share('whatsapp');},
   async share(channel){const d=PO.collect();let pendingWindow=null;if(channel==='whatsapp')pendingWindow=window.open('about:blank','_blank');try{let blob=this._shareBlob;if(!blob){showToast('جاري تجهيز PDF…','info');blob=await this.makePDF();}const name=Reports.poFileName('pdf');this.downloadBlob(blob,name);const msg=this.shareMsg(d);if(channel==='download'){showToast('تم تنزيل PDF — يمكنك إرفاقه يدوياً','success');return;}if(channel==='whatsapp'){let phone=normDigits(String(d.suppPhone||'')).replace(/[^\d]/g,'');if(phone.indexOf('00')===0)phone=phone.slice(2);else if(phone.charAt(0)==='0')phone='20'+phone.slice(1);const url='https://wa.me/'+phone+'?text='+encodeURIComponent(msg);if(pendingWindow)pendingWindow.location.href=url;else window.location.href=url;showToast('أُعدّت رسالة واتساب. أرفق ملف PDF الذي تم تنزيله.','success');}else{const to=encodeURIComponent(d.suppEmail||'');const subject=encodeURIComponent(`أمر شراء ${d.poNumber} — ${d.suppName}`);window.location.href=`mailto:${to}?subject=${subject}&body=${encodeURIComponent(msg+'\n\nملاحظة: أرفق ملف PDF الذي تم تنزيله.')}`;showToast('أُعدّت مسودة البريد. أرفق ملف PDF الذي تم تنزيله.','success');}}catch(e){if(pendingWindow)pendingWindow.close();showToast('تعذر تجهيز المشاركة: '+e.message,'error');}},
   async cloneArchive(i){const a0=(ls.get('horizon_archive',[])||[])[i];if(!a0||!a0.data)return;
@@ -6755,18 +6755,36 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const calc = PO.calculate();
       const currency = data.currency || 'EGP';
       const symbol = curSymbol(currency);
-      const itemCount = (data.items || []).filter(i => String(i?.desc || '').trim()).length;
+      const its = (data.items || []).filter(i => String(i?.desc || '').trim());
       const companyEl = document.querySelector('#poView [data-rt="c_company1"],#poView [data-rt="i_company1"]');
       const companyName = clean(companyEl?.textContent || '');
       const sep = '────────────────────';
       const lines = [];
-      lines.push(`📋 أمر الشراء رقم: ${clean(data.poNumber)}`);
+      lines.push(`📋 أمر توريد رقم: ${clean(data.poNumber)}`);
       lines.push(sep);
-      lines.push(`السادة / ${clean(data.suppName)}`);
+      if (data.suppName) lines.push(`السادة / ${clean(data.suppName)}`);
       if (data.poDate) lines.push(`📅 التاريخ: ${clean(data.poDate)}`);
       if (data.projName) lines.push(`🏗️ المشروع: ${clean(data.projName)}`);
+      if (data.projCode) lines.push(`🔖 كود المشروع: ${clean(data.projCode)}`);
+      if (data.preparedBy) lines.push(`👤 إعداد: ${clean(data.preparedBy)}`);
+      if (data.suppPhone) lines.push(`📞 تليفون المورد: ${clean(data.suppPhone)}`);
+      if (data.suppContact) lines.push(`🤝 مسؤول الاتصال: ${clean(data.suppContact)}`);
       lines.push(sep);
-      if (itemCount > 0) lines.push(`📦 عدد الأصناف: ${itemCount}`);
+      if (its.length) {
+        lines.push(`📦 الأصناف (${its.length}):`);
+        its.forEach((it, idx) => {
+          const qty = [String(it.qty == null ? '' : it.qty).trim(), String(it.unit || '').trim()].filter(Boolean).join(' ');
+          const price = Number(it.price) || 0;
+          let tot = Number(it.total) || 0;
+          if (!tot && price && it.qty != null) tot = Math.round(price * Number(it.qty) * 100) / 100;
+          let seg = `${idx + 1}) ${clean(it.desc)}`;
+          if (qty) seg += ` — ${qty}`;
+          if (price) seg += ` × ${fmtTotal(price)}`;
+          if (tot) seg += ` = ${fmtTotal(tot)} ${symbol}`;
+          lines.push(seg);
+        });
+        lines.push(sep);
+      }
       if (calc.subtotal > 0 && Math.abs(calc.subtotal - calc.grand) > 0.01) lines.push(`💰 الإجمالي الفرعي: ${fmtTotal(calc.subtotal)} ${symbol}`);
       if (calc.globalDiscount > 0) lines.push(`🏷️ الخصم: ${fmtTotal(calc.globalDiscount)} ${symbol}`);
       if (calc.vat > 0) lines.push(`🧾 ضريبة (${calc.vatRate}%): ${fmtTotal(calc.vat)} ${symbol}`);
@@ -8286,14 +8304,14 @@ if(typeof HZ!=='undefined'){
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   d=PO.collect();if(!d.suppName||!d.poNumber){showToast('بيانات المورد أو رقم الأمر غير مكتملة','warning');return;}
   $('hzShareModal')?.remove();const modal=document.createElement('div');modal.id='hzShareModal';modal.className='modal';
-  modal.innerHTML=`<div class="modal-content" style="max-width:560px"><span class="modal-close" onclick="UI.closeModal('hzShareModal')">×</span><h3>📤 مشاركة أمر الشراء</h3><p id="hzShareInfo" style="line-height:1.8"></p><div id="hzShareState" class="hz-feature-note">جاري تجهيز نسخة PDF من الأمر الحالي…</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button id="hzShareNativeBtn" class="btn btn-success" disabled onclick="HZ.shareNative()">📎 مشاركة PDF مرفق</button><button class="btn btn-secondary" onclick="HZ.share('whatsapp')">📱 واتساب</button><button class="btn btn-primary" onclick="HZ.share('email')">✉️ بريد</button><button class="btn btn-ghost" onclick="HZ.share('download')">📄 تنزيل PDF</button></div><div class="hz-feature-note" style="margin-top:8px">المشاركة المباشرة ترفق PDF إذا كان المتصفح يدعم مشاركة الملفات. وإلا يُنزّل الملف وتُفتح الرسالة لإرفاقه يدويًا.</div></div>`;
+  modal.innerHTML=`<div class="modal-content" style="max-width:560px"><span class="modal-close" onclick="UI.closeModal('hzShareModal')">×</span><h3>📤 مشاركة أمر التوريد</h3><p id="hzShareInfo" style="line-height:1.8"></p><div id="hzShareState" class="hz-feature-note">جاري تجهيز نسخة PDF من الأمر الحالي…</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button id="hzShareNativeBtn" class="btn btn-success" disabled onclick="HZ.shareNative()">📎 مشاركة PDF مرفق</button><button class="btn btn-secondary" onclick="HZ.share('whatsapp')">📱 واتساب</button><button class="btn btn-primary" onclick="HZ.share('email')">✉️ بريد</button><button class="btn btn-ghost" onclick="HZ.share('download')">📄 تنزيل PDF</button></div><div class="hz-feature-note" style="margin-top:8px">المشاركة المباشرة ترفق PDF إذا كان المتصفح يدعم مشاركة الملفات. وإلا يُنزّل الملف وتُفتح الرسالة لإرفاقه يدويًا.</div></div>`;
   document.body.appendChild(modal);$('hzShareInfo').textContent=`المورد: ${d.suppName} — رقم الأمر: ${d.poNumber}`;modal.classList.add('show');
   this._shareBlob=null;this._shareSnapshot=null;const tok=this._shareTok=(this._shareTok||0)+1;
   try{await this._buildSharePDF(tok);}catch(e){const state=$('hzShareState');if(state)state.textContent='تعذر تجهيز PDF: '+e.message;showToast('تعذر تجهيز المشاركة: '+e.message,'error');}
  };
  HZ.shareNative=async function(){
   try{const blob=await this._ensureSharePDF(),d=PO.collect(),name=Reports.poFileName('pdf'),file=new File([blob],name,{type:'application/pdf'});
-   if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:`أمر شراء ${d.poNumber}`,text:this.shareMsg(d)});showToast('تم فتح مشاركة الملف','success');return;}
+   if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:`أمر توريد ${d.poNumber}`,text:this.shareMsg(d)});showToast('تم فتح مشاركة الملف','success');return;}
    const why=!window.isSecureContext?'الصفحة مفتوحة من مصدر غير آمن (ملف محلي/content://) — افتحها من رابط https أو localhost':(!navigator.share?'هذا المتصفح لا يوفر المشاركة المباشرة':'هذا المتصفح/الجهاز لا يقبل مشاركة ملفات PDF');showToast(why+'؛ سيتم تنزيل PDF وفتح واتساب لإرفاقه يدويًا','warning');await this.share('whatsapp');
   }catch(e){if(e?.name!=='AbortError')showToast('تعذرت المشاركة: '+e.message,'error');}
  };
@@ -8304,7 +8322,7 @@ if(typeof HZ!=='undefined'){
      const ready=this._shareBlob&&this._shareSnapshot===fingerprint()?this._shareBlob:null;
      if(ready&&navigator.share&&navigator.canShare){
       const d0=PO.collect(),f0=new File([ready],Reports.poFileName('pdf'),{type:'application/pdf'});
-      if(navigator.canShare({files:[f0]})){await navigator.share({files:[f0],title:`أمر شراء ${d0.poNumber}`,text:this.shareMsg(d0)});showToast('تم فتح مشاركة الملف','success');return;}
+      if(navigator.canShare({files:[f0]})){await navigator.share({files:[f0],title:`أمر توريد ${d0.poNumber}`,text:this.shareMsg(d0)});showToast('تم فتح مشاركة الملف','success');return;}
      }
     }catch(e){if(e&&e.name==='AbortError')return;}
     pending=window.open('about:blank','_blank');
@@ -8633,7 +8651,7 @@ window.__HZ157_STORAGE_AUDIT__={version:'157.0',coverage:'Web Storage setItem/re
     const file=new File([blob],Reports.poFileName('pdf'),{type:'application/pdf'});
     try{
       if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
-        await navigator.share({files:[file],title:`أمر شراء ${d.poNumber}`,text:this.shareMsg(d)});
+        await navigator.share({files:[file],title:`أمر توريد ${d.poNumber}`,text:this.shareMsg(d)});
         showToast('تم فتح مشاركة ملف PDF','success');return;
       }
       showToast('المشاركة المباشرة للملفات غير مدعومة هنا؛ سيتم تنزيل PDF وفتح واتساب.','warning');
@@ -8654,7 +8672,7 @@ window.__HZ157_STORAGE_AUDIT__={version:'157.0',coverage:'Web Storage setItem/re
         const d0=PO.collect(),f0=new File([ready],Reports.poFileName('pdf'),{type:'application/pdf'});
         try{
           if(navigator.canShare({files:[f0]})){
-            await navigator.share({files:[f0],title:`أمر شراء ${d0.poNumber}`,text:this.shareMsg(d0)});
+            await navigator.share({files:[f0],title:`أمر توريد ${d0.poNumber}`,text:this.shareMsg(d0)});
             if(pending)pending.close();showToast('تم فتح مشاركة ملف PDF','success');return;
           }
         }catch(e){if(e&&e.name==='AbortError'){if(pending)pending.close();return;}}
@@ -8966,6 +8984,8 @@ function openModal(title,bodyHTML,width){
 const GROUPS=[
  {k:'title',label:'📌 عنوان الأمر',sel:['.main-header-title']},
  {k:'company',label:'🏢 اسم الشركة',sel:['.company-title']},
+ {k:'supplierTable',label:'📋 حقول جدول بيانات المورد',sel:['.po-supplier-card .po-compact-field','.po-supplier-card .meta-table','.po-supplier-card .meta-table td','.po-supplier-card .tpl-img-meta','.po-supplier-card .tpl-img-meta td']},
+ {k:'projectTable',label:'🚚 حقول جدول بيانات المشروع والتوريد',sel:['.po-project-card .po-compact-field','.po-project-card .meta-table','.po-project-card .meta-table td','.po-project-card .tpl-img-meta','.po-project-card .tpl-img-meta td']},
  {k:'infoTitle',label:'📑 عناوين بطاقات البيانات',sel:['.po-info-title']},
  {k:'infoField',label:'📝 حقول البيانات (مورد/مشروع)',sel:['.po-compact-field','.po-compact-field span','.po-compact-field input']},
  {k:'th',label:'🔠 عناوين جدول الأصناف',sel:['#itemsTable thead th']},
@@ -8973,7 +8993,11 @@ const GROUPS=[
  {k:'totals',label:'💰 جدول الإجماليات',sel:['.totals-table','.totals-table td']},
  {k:'tafqit',label:'🧾 صندوق التفقيط',sel:['.tafqit-box']},
  {k:'terms',label:'📜 الشروط والأحكام',sel:['.terms-section']},
- {k:'sigs',label:'✍️ التواقيع',sel:['.signatures-table']}
+ {k:'sigs',label:'✍️ التواقيع',sel:['.signatures-table']},
+ {k:'logoBox',label:'🖼️ الشعار',sel:['.logo-box','.logo-box img']},
+ {k:'headerGrid',label:'🧱 إطار الترويسة',sel:['.header-grid']},
+ {k:'supplierCard',label:'🗂️ بطاقة بيانات المورد (الإطار)',sel:['.po-supplier-card']},
+ {k:'projectCard',label:'🗂️ بطاقة بيانات المشروع (الإطار)',sel:['.po-project-card']}
 ];
 const FF_LIST=[['','— الخط —'],['Cairo','Cairo'],['Amiri','Amiri (أميري)'],['Tajawal','Tajawal (تجوال)'],['Changa','Changa (شنجا)'],['Reem Kufi','Reem Kufi (ريم كوفي)'],['Noto Naskh Arabic','Noto Naskh Arabic'],['Scheherazade New','Scheherazade New'],['Lateef','Lateef (لطيف)'],['Arial','Arial'],['Tahoma','Tahoma'],['Georgia','Georgia']];
 let clickMode=false,curGroup=null;
@@ -9245,8 +9269,8 @@ function boot(){
     '.hz210-row select,.hz210-row input[type=number]{flex:1;height:26px;border:1px solid #d5c7f7;border-radius:6px;padding:0 5px;font-size:12px;background:#fff;color:#1a202c;min-width:0}'+
     '.hz210-row input[type=color]{width:34px;height:26px;border:1px solid #d5c7f7;border-radius:6px;padding:0;background:#fff}'+
     '.hz210-foot{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}'+
-    'body.hz210-click #poView :is(.main-header-title,.company-title,.po-info-title,.po-compact-field,#itemsTable thead th,#itemsTable tbody td,.totals-table,.terms-section,.signatures-table){cursor:pointer;outline:1.5px dashed #7c4dff;outline-offset:1px}'+
-    'body.hz210-click #poView :is(.main-header-title,.company-title,.po-info-title,.po-compact-field,#itemsTable thead th,#itemsTable tbody td,.totals-table,.terms-section,.signatures-table):hover{outline:2px solid #7c4dff;background:rgba(124,77,255,.06)}'+
+    'body.hz210-click #poView :is(.main-header-title,.company-title,.po-info-title,.po-compact-field,#itemsTable thead th,#itemsTable tbody td,.totals-table,.terms-section,.signatures-table,.po-supplier-card .meta-table,.po-project-card .meta-table,.logo-box,.header-grid,.po-supplier-card,.po-project-card){cursor:pointer;outline:1.5px dashed #7c4dff;outline-offset:1px}'+
+    'body.hz210-click #poView :is(.main-header-title,.company-title,.po-info-title,.po-compact-field,#itemsTable thead th,#itemsTable tbody td,.totals-table,.terms-section,.signatures-table,.po-supplier-card .meta-table,.po-project-card .meta-table,.logo-box,.header-grid,.po-supplier-card,.po-project-card):hover{outline:2px solid #7c4dff;background:rgba(124,77,255,.06)}'+
     '.hz210-live{position:fixed;left:12px;bottom:12px;z-index:99997;width:300px;background:var(--card,#fff);color:var(--text,#1a202c);border:1px solid var(--border,#dbe4ea);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.3);overflow:hidden;display:none}'+
     '.hz210-live-head{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;font-size:12px;font-weight:800;background:rgba(30,136,229,.14)}'+
     '.hz210-live-body{height:56vh;overflow:auto;background:#eceff4}'+

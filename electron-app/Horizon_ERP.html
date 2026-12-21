@@ -10021,14 +10021,32 @@ window.HZ_STYLE_RESTORE=function(p){[['fxStyles','horizon_fx_styles_v1'],['frame
 (function(){
   if(!window.horizonSync) return;
   
+  // Track already-imported backups to prevent infinite loop
+  var STORAGE_KEY = 'horizon_sync_imported';
+  
+  function getImported() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch(e) { return []; }
+  }
+  
+  function markImported(path) {
+    var imported = getImported();
+    if (imported.indexOf(path) === -1) {
+      imported.push(path);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(imported));
+    }
+  }
+  
   window.horizonSync.onDownloadComplete(function(path){
     showToast('📁 تم حفظ الملف: ' + path.split('/').pop(), 'success');
   });
   
   if(window.horizonSync && window.horizonSync.findBackups){
     window.horizonSync.findBackups().then(function(backups){
-      if(backups && backups.length > 0){
-        showSyncPrompt(backups);
+      var imported = getImported();
+      // Filter out already-imported backups
+      var newBackups = backups.filter(function(b) { return imported.indexOf(b.path) === -1; });
+      if(newBackups.length > 0){
+        showSyncPrompt(newBackups);
       }
     }).catch(function(){});
   }
@@ -10039,6 +10057,7 @@ window.HZ_STYLE_RESTORE=function(p){[['fxStyles','horizon_fx_styles_v1'],['frame
     var msg = 'تم العثور على نسخة احتياطية من الويب:\n\n' + latest.name + '\n' + date + '\n\nهل تريد استيرادها؟';
     
     if(confirm(msg)){
+      markImported(latest.path);
       window.horizonSync.readBackup(latest.path).then(function(result){
         if(result.success){
           try{
@@ -10055,6 +10074,9 @@ window.HZ_STYLE_RESTORE=function(p){[['fxStyles','horizon_fx_styles_v1'],['frame
           showToast('فشل قراءة الملف: ' + result.error, 'error');
         }
       });
+    } else {
+      // User declined - mark as seen so we don't ask again
+      markImported(latest.path);
     }
   }
 })();

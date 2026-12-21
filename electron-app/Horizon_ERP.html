@@ -2051,7 +2051,7 @@ body.dark-mode .hz-proj-toolbar input,body.dark-mode .hz-proj-toolbar select{bac
     </div></details>
     <details class="toolbar-menu"><summary><span class="menu-icon">⚙️</span><span>الإعدادات والبحث</span><span class="menu-chevron">⌄</span></summary><div class="toolbar-menu-content">
       <button class="btn btn-primary" onclick="$('logoInput').click()">🖼️ الشعار</button>
-      <input type="file" id="logoInput" accept="image/*" style="display:none" onchange="UI.uploadLogo(event)">
+      <input type="file" id="logoInput" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px;overflow:hidden" onchange="UI.uploadLogo(event)">
       <button class="btn btn-secondary" onclick="UI.openSearch()">🔍 البحث الشامل (Ctrl+K)</button>
       <button class="btn btn-secondary" onclick="UI.openTemplates()">📋 قوالب أوامر التوريد</button>
       <button class="btn btn-secondary" onclick="FONTS.open()">🔤 الخطوط</button>
@@ -2234,7 +2234,7 @@ body.dark-mode .hz-proj-toolbar input,body.dark-mode .hz-proj-toolbar select{bac
 <!-- 🔵 القالب الثاني: قالب الصورة (الأزرق) -->
 <template id="tpl-image">
   <div class="header-grid">
-    <div class="logo-box" style="flex: 1;"><img id="companyLogo" alt="HORIZON" onclick="$('logoInput').click()"></div>
+    <div class="logo-box" style="flex: 1;"><img id="companyLogo2" alt="HORIZON" onclick="$('logoInput').click()"></div>
     <div style="flex:2;text-align:center;padding-top:10px">
       <div class="po-title-block" style="display:inline-block;min-width:200px">
         <h1 class="main-header-title" data-rt="i_title" contenteditable="true">PURCHASE &amp; SUPPLY ORDER / أمر شراء وتوريد</h1>

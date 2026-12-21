@@ -1,6 +1,23 @@
-const { app, BrowserWindow, session, dialog } = require('electron');
+const { app, BrowserWindow, session, dialog, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
+
+function findBackupFiles() {
+  const downloadsPath = app.getPath('downloads');
+  try {
+    const files = fs.readdirSync(downloadsPath)
+      .filter(f => /^Horizon_.*\.json$/i.test(f))
+      .map(f => ({
+        name: f,
+        path: path.join(downloadsPath, f),
+        mtime: fs.statSync(path.join(downloadsPath, f)).mtimeMs
+      }))
+      .sort((a, b) => b.mtime - a.mtime);
+    return files;
+  } catch (e) {
+    return [];
+  }
+}
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -13,7 +30,8 @@ function createWindow() {
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
-      spellcheck: false
+      spellcheck: false,
+      preload: path.join(__dirname, 'preload.js')
     }
   });
 
@@ -27,7 +45,6 @@ function createWindow() {
     const downloadsPath = app.getPath('downloads');
     let savePath = path.join(downloadsPath, fileName);
 
-    // Avoid overwriting: append counter if file exists
     const ext = path.extname(fileName);
     const base = path.basename(fileName, ext);
     let counter = 1;
@@ -44,7 +61,28 @@ function createWindow() {
       }
     });
   });
+
+  // Notify renderer about available backups after window loads
+  win.webContents.on('did-finish-load', () => {
+    const backups = findBackupFiles();
+    if (backups.length > 0) {
+      win.webContents.send('backups-available', backups);
+    }
+  });
 }
+
+ipcMain.handle('sync:findBackups', () => {
+  return findBackupFiles();
+});
+
+ipcMain.handle('sync:readBackup', async (event, filePath) => {
+  try {
+    const content = await fs.promises.readFile(filePath, 'utf8');
+    return { success: true, content };
+  } catch (e) {
+    return { success: false, error: e.message };
+  }
+});
 
 app.whenReady().then(() => {
   createWindow();

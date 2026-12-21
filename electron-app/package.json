@@ -10,10 +10,11 @@
     "productName": "Horizon ERP",
     "files": [
       "Horizon_ERP.html",
-      "main.js"
+      "main.js",
+      "preload.js"
     ],
     "win": {
-      "target": "nsis",
+      "target": "dir",
       "signAndEditExecutable": false
     },
     "nsis": {

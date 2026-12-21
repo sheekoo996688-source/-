@@ -9997,5 +9997,47 @@ FMT.setFontFamily=function(v){if(!label||!label.isConnected)return fam.apply(thi
 <script id="hz-style-restore">
 window.HZ_STYLE_RESTORE=function(p){[['fxStyles','horizon_fx_styles_v1'],['frameStyle','horizon_frame_v1']].forEach(([f,k])=>{if(p[f]===undefined)return;try{p[f]===null?localStorage.removeItem(k):localStorage.setItem(k,p[f])}catch(e){console.warn(e)}});window.HZ_FX_RELOAD&&HZ_FX_RELOAD();window.HZ_FR_RELOAD&&HZ_FR_RELOAD()};
 </script>
+<script id="hz-electron-sync">
+(function(){
+  if(!window.horizonSync) return;
+  
+  window.horizonSync.onDownloadComplete(function(path){
+    showToast('📁 تم حفظ الملف: ' + path.split('/').pop(), 'success');
+  });
+  
+  if(window.horizonSync && window.horizonSync.findBackups){
+    window.horizonSync.findBackups().then(function(backups){
+      if(backups && backups.length > 0){
+        showSyncPrompt(backups);
+      }
+    }).catch(function(){});
+  }
+  
+  function showSyncPrompt(backups){
+    var latest = backups[0];
+    var date = new Date(latest.mtime).toLocaleString('ar-EG');
+    var msg = 'تم العثور على نسخة احتياطية من الويب:\n\n' + latest.name + '\n' + date + '\n\nهل تريد استيرادها؟';
+    
+    if(confirm(msg)){
+      window.horizonSync.readBackup(latest.path).then(function(result){
+        if(result.success){
+          try{
+            var data = JSON.parse(result.content);
+            if(data.__format === 'HORIZON_FULL'){
+              EXPORT.importFull(data);
+            } else {
+              showToast('ملف النسخة غير صالح', 'error');
+            }
+          } catch(e){
+            showToast('فشل قراءة ملف النسخة: ' + e.message, 'error');
+          }
+        } else {
+          showToast('فشل قراءة الملف: ' + result.error, 'error');
+        }
+      });
+    }
+  }
+})();
+</script>
 </body>
 </html>

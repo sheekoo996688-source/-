@@ -3164,7 +3164,27 @@ const EXPORT={
     else if(['csv','tsv','txt','dsv'].includes(ext)){const t=await f.text(),m=t.match(/(?:^|\r?\n)#HORIZON_PO_V1:([A-Za-z0-9+\/=]+)\s*$/);if(m){const po=this._unpackPO('HORIZON_PO_V1:'+m[1]);if(po&&Array.isArray(po.items))return this.importPO(po);}aoa=IMPORT_CATALOG.parseDelimited(t);}
     else if(['xlsx','xls','xlsm','xlsb','ods'].includes(ext)){const buf=new Uint8Array(await f.arrayBuffer());if(typeof XLSX==='undefined')throw new Error('مكتبة قراءة Excel غير متاحة؛ افتح البرنامج مع اتصال الإنترنت أول مرة.');const wb=XLSX.read(buf,{type:'array',cellDates:true,cellStyles:false,cellHTML:false,cellNF:false,sheetRows:5000});const sh=wb.Sheets['_HORIZON_META'];if(sh){const rows=this._compactSheetRows(sh,{raw:false});if(rows[0]?.[0]==='HORIZON_FILE_MARKER_V1'){const po=this._unpackPO(rows.slice(1).map(r=>String(r[0]||'')).join(''));if(po&&Array.isArray(po.items))return this.importPO(po);}}
       let best=null;for(const sn of wb.SheetNames){const a=this._compactSheetRows(wb.Sheets[sn],{raw:true});try{const parsed=this._rowsFromTable(a);if(!best||parsed.items.length>best.parsed.items.length)best={aoa:a,parsed,sheet:sn};}catch(e){}}if(!best)throw new Error('لم أجد ورقة Excel تحتوي جدول أصناف بعناوين مفهومة');aoa=best.aoa;meta.sheet=best.sheet;}
-    else if(ext==='json'){const d=JSON.parse(await f.text());if(d.__format==='HORIZON_FULL')return this.importFull(d);if(Array.isArray(d.items)&&(d.__horizonFormat==='HORIZON_PO_V1'||d.poNumber))return this.importPO(d);if(Array.isArray(d)&&d[0]?.name)return this.importCatalog(d);if(d&&Array.isArray(d.entries))return this.importLedger(d);if(Array.isArray(d.items)){aoa=[['الصنف','الكمية','الوحدة','السعر','الخصم'],...d.items.map(x=>[x.desc||x.name,x.qty,x.unit,x.price,x.disc])];meta.suppName=d.suppName||d.supplier||'';meta.poNumber=d.poNumber||'';meta.poDate=d.poDate||'';}else throw new Error('ملف JSON ليس أمر توريد معروف البنية');}
+    else if(ext==='json'){
+      const rawText = await f.text();
+      let d;
+      try { d = JSON.parse(rawText); } catch(pe) { throw new Error('ملف JSON تالف: ' + pe.message); }
+      // Robust format detection
+      if(d && typeof d === 'object'){
+        if(d.__format === 'HORIZON_FULL' || (d.po && Array.isArray(d.po.items) && Array.isArray(d.suppliers))) return this.importFull(d);
+        if(Array.isArray(d.items) && (d.__horizonFormat === 'HORIZON_PO_V1' || d.poNumber || d.suppName)) return this.importPO(d);
+        if(Array.isArray(d) && d.length && d[0] && typeof d[0].name === 'string') return this.importCatalog(d);
+        if(d.entries && Array.isArray(d.entries)) return this.importLedger(d);
+        if(Array.isArray(d.items)){
+          aoa=[['الصنف','الكمية','الوحدة','السعر','الخصم'],...d.items.map(x=>[x.desc||x.name,x.qty,x.unit,x.price,x.disc])];
+          meta.suppName=d.suppName||d.supplier||'';meta.poNumber=d.poNumber||'';meta.poDate=d.poDate||'';
+        } else {
+          const keys = Object.keys(d).slice(0,10).join(', ');
+          throw new Error('بنية JSON غير مدعومة. الحقول الموجودة: ' + keys);
+        }
+      } else {
+        throw new Error('ملف JSON لا يحتوي كائن صالح');
+      }
+    }
     else throw new Error('امتداد غير مدعوم. الصيغ المتاحة: XLSX/XLS/XLSM/XLSB/ODS وCSV/TSV/TXT وJSON وPDF وDOCX وXML وHTML.');
     Object.assign(meta,this._extractPOHeader(aoa),meta);const parsed=this._rowsFromTable(aoa);if(parsed.supplier&&!meta.suppName)meta.suppName=parsed.supplier;const cur=PO.collect();const po={...cur,...meta,poNumber:meta.poNumber||cur.poNumber||'',poDate:meta.poDate||cur.poDate||'',suppName:meta.suppName||cur.suppName||'',items:parsed.items};
     const modalId='hzSmartImportReview';document.getElementById(modalId)?.remove();const modal=document.createElement('div');modal.id=modalId;modal.className='modal show';modal.style.display='block';modal.innerHTML='<div class="modal-content" style="max-width:760px;max-height:88vh;overflow:auto"><h3>📥 مراجعة الأمر قبل الاستيراد</h3><p id="hzSmartImportInfo"></p><div style="max-height:48vh;overflow:auto"><table class="data-table"><thead><tr><th>الصنف</th><th>الكمية</th><th>الوحدة</th><th>السعر</th><th>الخصم</th></tr></thead><tbody id="hzSmartImportRows"></tbody></table></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-success" id="hzSmartImportApply">استيراد الأمر</button><button class="btn btn-secondary" id="hzSmartImportCancel">إلغاء</button></div></div>';document.body.appendChild(modal);

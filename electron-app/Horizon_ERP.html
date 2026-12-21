@@ -10033,6 +10033,31 @@ FMT.setFontFamily=function(v){if(!label||!label.isConnected)return fam.apply(thi
 <script id="hz-style-restore">
 window.HZ_STYLE_RESTORE=function(p){[['fxStyles','horizon_fx_styles_v1'],['frameStyle','horizon_frame_v1']].forEach(([f,k])=>{if(p[f]===undefined)return;try{p[f]===null?localStorage.removeItem(k):localStorage.setItem(k,p[f])}catch(e){console.warn(e)}});window.HZ_FX_RELOAD&&HZ_FX_RELOAD();window.HZ_FR_RELOAD&&HZ_FR_RELOAD()};
 </script>
+
+<script id="hz-force-editable">
+(function(){
+  function forceEditable() {
+    document.querySelectorAll('input, select, textarea').forEach(function(el) {
+      el.disabled = false;
+      el.readOnly = false;
+      el.removeAttribute('disabled');
+      el.removeAttribute('readonly');
+      el.style.pointerEvents = 'auto';
+      el.style.cursor = 'text';
+    });
+    document.body.style.pointerEvents = 'auto';
+  }
+  
+  // Run immediately and after a delay
+  forceEditable();
+  setTimeout(forceEditable, 500);
+  setTimeout(forceEditable, 1500);
+  
+  // Also run on any view change
+  var observer = new MutationObserver(function() { forceEditable(); });
+  observer.observe(document.body, { childList: true, subtree: true });
+})();
+</script>
 <script id="hz-electron-sync">
 (function(){
   if(!window.horizonSync) return;

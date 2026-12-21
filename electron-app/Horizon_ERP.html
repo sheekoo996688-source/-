@@ -2050,7 +2050,7 @@ body.dark-mode .hz-proj-toolbar input,body.dark-mode .hz-proj-toolbar select{bac
       <button class="btn btn-info" onclick="IMPORT_CATALOG.open()">📥 استيراد أسعار الموردين</button>
     </div></details>
     <details class="toolbar-menu"><summary><span class="menu-icon">⚙️</span><span>الإعدادات والبحث</span><span class="menu-chevron">⌄</span></summary><div class="toolbar-menu-content">
-      <button class="btn btn-primary" onclick="$('logoInput').click()">🖼️ الشعار</button>
+      <button class="btn btn-primary" onclick="UI.pickLogo()">🖼️ الشعار</button>
       <input type="file" id="logoInput" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px;overflow:hidden" onchange="UI.uploadLogo(event)">
       <button class="btn btn-secondary" onclick="UI.openSearch()">🔍 البحث الشامل (Ctrl+K)</button>
       <button class="btn btn-secondary" onclick="UI.openTemplates()">📋 قوالب أوامر التوريد</button>
@@ -2136,7 +2136,7 @@ body.dark-mode .hz-proj-toolbar input,body.dark-mode .hz-proj-toolbar select{bac
 <!-- 🟢 القالب الأول: الكلاسيكي -->
 <template id="tpl-classic">
   <div class="header-grid">
-    <div class="logo-box"><img id="companyLogo" alt="HORIZON" onclick="$('logoInput').click()"></div>
+    <div class="logo-box"><img id="companyLogo" alt="HORIZON" onclick="UI.pickLogo()"></div>
     <div class="po-title-block"><h1 class="main-header-title" data-rt="c_title1" contenteditable="true">أمر توريد / Supply Order</h1><h2 class="main-header-title" data-rt="c_title2" contenteditable="true">أمر شراء / Purchase Order</h2></div>
     <div class="company-title"><h2 data-rt="c_company1" contenteditable="true">HORIZON</h2><div data-rt="c_company2" contenteditable="true" style="font-size:10px;font-weight:bold;color:#555">ENGINEERING PROJECTS<br>مشاريع الأفق الهندسية</div></div>
   </div>
@@ -2234,7 +2234,7 @@ body.dark-mode .hz-proj-toolbar input,body.dark-mode .hz-proj-toolbar select{bac
 <!-- 🔵 القالب الثاني: قالب الصورة (الأزرق) -->
 <template id="tpl-image">
   <div class="header-grid">
-    <div class="logo-box" style="flex: 1;"><img id="companyLogo2" alt="HORIZON" onclick="$('logoInput').click()"></div>
+    <div class="logo-box" style="flex: 1;"><img id="companyLogo2" alt="HORIZON" onclick="UI.pickLogo()"></div>
     <div style="flex:2;text-align:center;padding-top:10px">
       <div class="po-title-block" style="display:inline-block;min-width:200px">
         <h1 class="main-header-title" data-rt="i_title" contenteditable="true">PURCHASE &amp; SUPPLY ORDER / أمر شراء وتوريد</h1>
@@ -3237,7 +3237,7 @@ const APP={
     const l=ls.get(KEYS.LOGO,null);
     const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="230" height="72" viewBox="0 0 230 72"><rect width="230" height="72" rx="8" fill="#f7fafc"/><rect x="2" y="2" width="226" height="68" rx="6" fill="none" stroke="#5277a5" stroke-width="3"/><text x="115" y="46" text-anchor="middle" font-family="Arial,sans-serif" font-size="28" font-weight="700" fill="#234a6f" letter-spacing="3">HORIZON</text></svg>`;
     const fallback='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
-    document.querySelectorAll('#companyLogo').forEach(img=>{img.src=l||fallback;});
+    document.querySelectorAll('#poView .logo-box img').forEach(img=>{img.src=l||fallback;});
   },
   saveSupplier(){const p=PO.collect();const n=String(p.suppName||'').trim();if(!n){showToast('اكتب اسم المورد','error');return false;}const pt=p.paymentTerm||PO.getPaymentTerm();const l=this.getSuppliers();const i=l.findIndex(x=>NAMEFIX.mild(x.name)===NAMEFIX.mild(n));const ex=i>=0?l[i]:{};const s={name:n,phone:p.suppPhone||'',accountNumber:p.suppAccountNo||'',contact:p.suppContact||'',brand:p.suppBrand||'',email:p.suppEmail||'',paymentTerm:pt,chkTaxDisc:!!p.chkTaxDisc};if(i>=0)l[i]={...ex,...s};else l.push(s);if(this.saveSuppliers(l)){this.loadSuppliers();showToast(`✅ «${n}»`,'success');return true;}return false;},
   syncSavedOrder(d){try{if(!d||!d.suppName||!d.poNumber)return true;const ar=ls.get('horizon_archive',[]);if(!Array.isArray(ar))return false;const noKey=v=>normDigits(String(v??'').trim()).toLowerCase(),supplierKey=v=>NAMEFIX.mild(String(v??''));const wanted=noKey(d.poNumber),supp=supplierKey(d.suppName);const conflict=ar.find(a=>noKey(a.poNum)===wanted&&wanted&&supplierKey(a.supp)!==supp);if(conflict)return false;const i=ar.findIndex(a=>noKey(a.poNum)===wanted&&wanted&&supplierKey(a.supp)===supp);if(i<0)return true;const entry={...ar[i],poNum:d.poNumber,supp:d.suppName,proj:d.projName,date:d.poDate,total:PO.calculate().grand,currency:d.currency,status:d.poStatus,data:d,savedAt:Date.now()};ar[i]=entry;return ls.set('horizon_archive',ar);}catch(e){console.warn('تعذر مزامنة الأمر مع الأرشيف',e);return false;}},
@@ -3356,7 +3356,9 @@ const UI = {
   openTemplates(){$('templatesModal').classList.add('show');TEMPLATES.render();},
   openComparison(name){const c=CATALOG.getComparison(name);if(!c){showToast('لا يوجد سجل لهذا الصنف','error');return;}$('comparisonTitle').textContent=`🔍 مقارنة: ${c.item.name}`;$('comparisonContent').innerHTML=c.suppliers.length?`<table class="data-table"><thead><tr><th>المورد</th><th>السعر</th><th>التاريخ</th><th>الحالة</th></tr></thead><tbody>${c.suppliers.map(s=>`<tr><td>${escape(s.supplier)}</td><td style="font-weight:bold;color:${s.price===c.cheapest.price?'#2e7d32':'#c62828'}">${fmt2(s.price)}</td><td>${s.date}</td><td>${s.price===c.cheapest.price?'✅ الأفضل':'—'}</td></tr>`).join('')}</tbody></table>`:'<p>لا توجد أسعار مسجلة.</p>';$('comparisonModal').classList.add('show');},
   openSavingsReport(){const items=CATALOG.getMultiSupplierItems();if(!items.length){showToast('لا توجد فرص توفير حالياً','info');return;}$('comparisonTitle').textContent='💎 فرص التوفير';$('comparisonContent').innerHTML=`<table class="data-table"><thead><tr><th>الصنف</th><th>الأرخص</th><th>الأغلى</th><th>التوفير المحتمل</th></tr></thead><tbody>${items.map(i=>`<tr><td style="text-align:right">${escape(i.item.name)}</td><td>${escape(i.cheapest.supplier)} (${fmt2z(i.cheapest.price)})</td><td>${escape(i.mostExpensive.supplier)} (${fmt2z(i.mostExpensive.price)})</td><td style="color:#2e7d32;font-weight:bold">${fmt2z(i.savings)} (${i.savingsPercent}%)</td></tr>`).join('')}</tbody></table>`;$('comparisonModal').classList.add('show');},
-  uploadLogo(ev){const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=e=>{ls.set(KEYS.LOGO,e.target.result);APP.loadLogo();showToast('تم تحديث الشعار','success');};r.readAsDataURL(f);},
+  async pickLogo(){if(window.horizonLogo&&window.horizonLogo.chooseLogo){try{const result=await window.horizonLogo.chooseLogo();if(result&&result.error)throw new Error(result.error);if(result&&result.dataUrl)this.saveLogo(result.dataUrl);}catch(e){showToast('تعذر اختيار الشعار: '+e.message,'error');}return;}const input=$('logoInput');if(input){document.body.appendChild(input);input.click();}},
+  saveLogo(dataUrl){ls.set(KEYS.LOGO,dataUrl);APP.loadLogo();showToast('تم تحديث الشعار','success');},
+  uploadLogo(ev){const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=e=>this.saveLogo(e.target.result);r.readAsDataURL(f);ev.target.value='';},
   toggleDark(){document.body.classList.toggle('dark-mode');ls.set(KEYS.DARK,document.body.classList.contains('dark-mode'));},
   showAlerts(){this.openLedger();},
   renderDashboard(){const sup=Ledger.allSuppliers(),arch=ls.get('horizon_archive',[])||[],invByCur=groupByCurrency(arch,a=>a.currency,a=>a.total),active=Ledger.load().entries.filter(e=>e.status!=='reversed'),balByCur={},aging={current:{},d30:{},d60:{},d90:{},d90plus:{}},top=[];active.forEach(e=>{const c=e.currency||'EGP';balByCur[c]=Math.round(((balByCur[c]||0)+Ledger.effect(e))*100)/100;});sup.forEach(n=>Ledger.currencies(n).forEach(c=>{const b=Ledger.getBalance(n,c),a=Ledger.getAging(n,c);top.push({n,c,b:b.balance});Object.keys(aging).forEach(k=>aging[k][c]=(aging[k][c]||0)+a[k]);}));const invText=fmtCurrencyBreakdown(invByCur),balText=fmtCurrencyBreakdown(balByCur),late={};Object.keys(aging.d30).forEach(c=>late[c]=(aging.d30[c]||0)+(aging.d60[c]||0)+(aging.d90[c]||0)+(aging.d90plus[c]||0));$('dashKPIs').innerHTML=`<div class="kpi"><h4>إجمالي الأوامر المؤرشفة</h4><div class="value">${escape(invText)}</div></div><div class="kpi danger"><h4>صافي أرصدة الموردين</h4><div class="value">${escape(balText)}</div></div><div class="kpi warning"><h4>المتأخرات</h4><div class="value">${escape(fmtCurrencyBreakdown(late))}</div></div><div class="kpi success"><h4>الموردين</h4><div class="value">${sup.length}</div></div>`;const topRows=top.filter(x=>Math.abs(x.b)>.005).sort((a,b)=>a.c.localeCompare(b.c)||Math.abs(b.b)-Math.abs(a.b)).slice(0,8);$('dashTopSuppliers').innerHTML=topRows.length?`<table class="data-table"><tbody>${topRows.map(x=>`<tr><td>${escape(x.n)}</td><td>${escape(curName(x.c))}</td><td style="font-weight:700;direction:ltr;color:${x.b>0?'#c62828':'#2e7d32'}">${fmtMoney(x.b)} ${curSymbol(x.c)}</td></tr>`).join('')}</tbody></table>`:'<p style="color:#666;font-size:12px">لا توجد أرصدة</p>';const rec=this._archiveRows('').slice(0,6);$('dashRecentPOs').innerHTML=rec.length?`<table class="data-table"><tbody>${rec.map(({a,i})=>`<tr style="cursor:pointer" onclick="UI.openArchiveAt(${i})"><td>${escape(a.poNum)}</td><td style="text-align:right">${escape(a.supp)}</td><td style="direction:ltr">${fmtMoney(a.total)} ${curSymbol(a.currency||'EGP')}</td></tr>`).join('')}</tbody></table>`:'<p style="color:#666;font-size:12px">لا توجد أوامر محفوظة</p>';const labels={current:'جاري (لم يستحق)',d30:'1 – 30 يوم',d60:'31 – 60 يوم',d90:'61 – 90 يوم',d90plus:'أكثر من 90 يوم'};$('dashAging').innerHTML=`<table class="data-table"><tbody>${Object.keys(labels).map(k=>`<tr><td>${labels[k]}</td><td>${escape(fmtCurrencyBreakdown(aging[k]))}</td></tr>`).join('')}</tbody></table>`;const todayStr=today(),in7=Ledger.addDays(todayStr,7),alerts=[];active.forEach(e=>{if(e.type==='invoice'&&e.status!=='settled'){const owed=e.amount-(e.paidAmount||0);if(owed<=.01)return;const due=e.dueDate||e.date,sym=curSymbol(e.currency||'EGP');if(due<todayStr){const days=Math.floor((new Date(todayStr+'T12:00:00')-new Date(due+'T12:00:00'))/86400000);alerts.push({c:'danger',x:`متأخر ${days} يوم — ${e.supplier} — أمر ${e.reference||'-'}: ${fmtMoney(owed)} ${sym}`});}else if(due<=in7)alerts.push({c:'warning',x:`يستحق ${due} — ${e.supplier} — أمر ${e.reference||'-'}: ${fmtMoney(owed)} ${sym}`});}else if(e.type==='cheque'&&e.chequeStatus==='pending'&&e.dueDate&&e.dueDate>=todayStr&&e.dueDate<=in7)alerts.push({c:'info',x:`شيك يُصرف ${e.dueDate} — ${e.supplier} (${e.reference||'-'}): ${fmtMoney(e.amount)} ${curSymbol(e.currency||'EGP')}`});});$('dashAlerts').innerHTML=alerts.length?alerts.map(a=>`<div class="alert-item ${a.c}" onclick="UI.openLedger()">${escape(a.x)}</div>`).join(''):'<p style="color:#666;font-size:12px">لا توجد تنبيهات 👌</p>';},
@@ -7707,7 +7709,7 @@ document.addEventListener('DOMContentLoaded',function(){
    move(files.content,on('EXPORT.chooseRoot()'));
    move(files.content,on('UI.openArchive()'));
    move(files.content,on('UI.openAttachments()'));
-   move(settings.content,on("$('logoInput').click()"));
+   move(settings.content,on("UI.pickLogo()"));
    move(settings.content,n=>n.id==='logoInput');
    move(settings.content,on('FONTS.open()'));
    move(settings.content,on('LAYOUT.open()'));
@@ -9712,7 +9714,7 @@ function build(){if(bar)return;
       if(d===0)setH(0);else{var c0=getH()||Math.round(hg?hg.getBoundingClientRect().height:60);setH(c0+d);}refresh();}
     else if(t.dataset.k){step(t.dataset.k,Number(t.dataset.d));}
     else if(t.id==='hzHdrReset')reset();else if(t.id==='hzHdrClose')off();
-    else if(t.id==='hzHdrLogo'){var i=document.getElementById('logoInput');if(i)i.click();}});
+    else if(t.id==='hzHdrLogo'){UI.pickLogo();}});
   bar.querySelector('#hzOneBox').addEventListener('change',function(e){toggleOne(e.target.checked);});
   bar.querySelector('#hzTight').addEventListener('change',function(e){toggleTight(e.target.checked);});
   handle=document.createElement('div');handle.id='hzHdrHandle';handle.className='hz-hdr-ui';handle.textContent='↕';handle.title='اسحب لتكبير/تصغير الترويسة كلها';

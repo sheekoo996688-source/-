@@ -84,6 +84,39 @@ ipcMain.handle('sync:readBackup', async (event, filePath) => {
   }
 });
 
+const logoMimeTypes = {
+  '.bmp': 'image/bmp',
+  '.gif': 'image/gif',
+  '.ico': 'image/x-icon',
+  '.jpeg': 'image/jpeg',
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp'
+};
+
+ipcMain.handle('logo:choose', async () => {
+  try {
+    const result = await dialog.showOpenDialog({
+      title: 'اختيار الشعار',
+      properties: ['openFile'],
+      filters: [{
+        name: 'Images',
+        extensions: ['bmp', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'svg', 'webp']
+      }]
+    });
+    if (result.canceled || result.filePaths.length === 0) {
+      return { canceled: true };
+    }
+    const filePath = result.filePaths[0];
+    const data = await fs.promises.readFile(filePath);
+    const mimeType = logoMimeTypes[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
+    return { dataUrl: `data:${mimeType};base64,${data.toString('base64')}` };
+  } catch (e) {
+    return { error: e.message };
+  }
+});
+
 app.whenReady().then(() => {
   createWindow();
 

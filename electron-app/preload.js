@@ -7,3 +7,7 @@ contextBridge.exposeInMainWorld('horizonSync', {
     ipcRenderer.on('download-complete', (event, path) => callback(path));
   }
 });
+
+contextBridge.exposeInMainWorld('horizonLogo', {
+  chooseLogo: () => ipcRenderer.invoke('logo:choose')
+});

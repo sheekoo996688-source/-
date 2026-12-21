@@ -1,0 +1,34 @@
+{
+  "name": "horizon-erp",
+  "version": "1.0.0",
+  "description": "Horizon ERP - نظام إدارة أوامر التوريد",
+  "main": "main.js",
+  "author": "Horizon",
+  "license": "MIT",
+  "build": {
+    "appId": "com.horizon.erp",
+    "productName": "Horizon ERP",
+    "files": [
+      "Horizon_ERP.html",
+      "main.js"
+    ],
+    "win": {
+      "target": "nsis",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.0.0"
+  }
+}

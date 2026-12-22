@@ -1,0 +1,21 @@
+{
+  "name": "horizon-erp",
+  "version": "1.0.0",
+  "description": "Horizon ERP - نظام إدارة المشاريع",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+  "build": {
+    "appId": "com.horizon.erp",
+    "productName": "Horizon ERP",
+    "win": {
+      "target": "nsis"
+    }
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.0.0"
+  }
+}

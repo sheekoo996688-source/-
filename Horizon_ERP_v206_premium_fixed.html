@@ -9623,5 +9623,102 @@ window.HZ_AI={open:openAI,close:closeAI,send:send,execAction:execAction,buildCon
   get busy(){return busy;},get history(){return hist;}};
 })();
 </script>
+<!-- ==== PO print: عزل الطباعة + خيار اختياري لملء الصفحة ==== -->
+<style id="hz-po-print-final-fix">
+@media print {
+  html, body { height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; }
+  body.hz-po-view-active:not(.hz-print-supplier-report) > :not(#poView):not(script):not(style):not(template) {
+    display: none !important;
+  }
+  body.hz-po-view-active:not(.hz-print-supplier-report) > #poView {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  body.hz-po-view-active:not(.hz-print-supplier-report) > #poView::before,
+  body.hz-po-view-active:not(.hz-print-supplier-report) > #poView::after {
+    content: none !important;
+    display: none !important;
+  }
+  body.hz-po-view-active:not(.hz-print-supplier-report) #poView .hz-print-po-marker {
+    display: none !important;
+  }
+  /* الخيار الاختياري: ملء الصفحة والتوقيعات لآخرها (بهوامش 5مم) */
+  body.hz-po-view-active.hz-po-fill:not(.hz-print-supplier-report) > #poView {
+    display: flex !important;
+    flex-direction: column !important;
+    box-sizing: border-box !important;
+    min-height: 287mm !important;
+  }
+  body.hz-po-view-active.hz-po-fill:not(.hz-print-supplier-report) #poView .signatures-table {
+    margin-top: auto !important;
+  }
+}
+</style>
+<script id="hz-po-print-options">
+(function(){
+  var KEY = 'hz_po_fill_page';
+  function enabled(){ try { return localStorage.getItem(KEY) === '1'; } catch(e){ return false; } }
+  function apply(){
+    document.body.classList.toggle('hz-po-fill', enabled());
+    var on = enabled() && document.body.classList.contains('hz-po-view-active') && !document.body.classList.contains('hz-print-supplier-report');
+    var s = document.getElementById('hz-po-final-page');
+    if (on) {
+      if (!s) { s = document.createElement('style'); s.id = 'hz-po-final-page'; document.head.appendChild(s); }
+      s.textContent = '@page{size:A4 portrait;margin:5mm}';
+    } else if (s) { s.remove(); }
+  }
+  function addToggle(){
+    var btn = document.querySelector('button[onclick="EXPORT.printPO()"]');
+    if (!btn || document.getElementById('hzPoFillToggle')) return;
+    var lab = document.createElement('label');
+    lab.id = 'hzPoFillToggle';
+    lab.style.cssText = 'display:inline-flex;align-items:center;gap:4px;font-size:12px;margin-inline-start:8px;cursor:pointer;white-space:nowrap';
+    var cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = enabled();
+    cb.title = 'عند التفعيل: التوقيعات تنزل لآخر الصفحة بهوامش 5مم. عند الإيقاف: الهوامش حسب اختيارك في نافذة الطباعة.';
+    cb.onchange = function(){ try { localStorage.setItem(KEY, cb.checked ? '1' : '0'); } catch(e){} apply(); };
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(' ملء الصفحة (توقيعات لآخرها · هوامش 5مم)'));
+    btn.parentNode.insertBefore(lab, btn.nextSibling);
+  }
+  window.addEventListener('beforeprint', apply);
+  apply();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addToggle); else addToggle();
+})();
+</script>
+
+<!-- ==== PO format unification: print = screen = PDF (Print CSS only, no JS changes) ==== -->
+<style id="hz-po-format-unify">
+@media print {
+  /* توحيد تصميم الورقة مع الشاشة و PDF: الحشو الداخلي، الشريط الجانبي، الحدود، الظل */
+  #poView#poView.sheet-container {
+    padding: var(--sheet-padding) !important;
+    position: relative !important;
+    border-top: 5px solid transparent !important;
+    border-radius: 4px !important;
+    box-shadow: 0 2px 6px rgba(13,71,161,.07), 0 8px 32px rgba(13,71,161,.09) !important;
+    background-image:
+      linear-gradient(var(--sheet-bg,#fff),var(--sheet-bg,#fff)),
+      linear-gradient(90deg, var(--primary) 0%, color-mix(in srgb,var(--primary) 65%,#fff) 60%, var(--hz-glow,var(--theme-highlight)) 100%) !important;
+    background-origin: border-box !important;
+    background-clip: padding-box,border-box !important;
+  }
+  #poView#poView.sheet-container::before { display: block !important; }
+  /* توحيد ارتفاع جدول التوقيعات: يتبع إعداد sigH (0 = تلقائي) زي الشاشة بالظبط */
+  #poView#poView .signatures-table tr,
+  #poView#poView .signatures-table td {
+    height: var(--hz-sig-h, auto) !important;
+    min-height: var(--hz-sig-h, auto) !important;
+  }
+}
+</style>
+
 </body>
 </html>

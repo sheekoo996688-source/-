@@ -9623,5 +9623,95 @@ window.HZ_AI={open:openAI,close:closeAI,send:send,execAction:execAction,buildCon
   get busy(){return busy;},get history(){return hist;}};
 })();
 </script>
+<!-- ==== Global Search extension: orders + suppliers + catalog items + ledger (read-only) ==== -->
+<script id="hz-global-search-ext">
+(function(){
+  if(typeof SEARCH==='undefined'||typeof UI==='undefined')return;
+  const MAX_PER_SECTION=20;
+  const norm=s=>String(s??'').toLocaleLowerCase('ar');
+  const has=(hay,q)=>norm(hay).includes(q);
+  const state={supps:[],entries:[]};
+  const TYPE_AR={invoice:'فاتورة',payment:'مدفوعة',cheque:'شيك'};
+  function openLedgerFor(name){const f=$('ledgerSupplierFilter');if(f)f.value=name;UI.openLedger();}
+  function section(title,count,rowsHtml){
+    const more=count>MAX_PER_SECTION?` — عرض أول ${MAX_PER_SECTION}`:'';
+    return `<div style="margin-top:12px"><h4 style="margin:0 0 6px">${title} <span style="font-size:11px;color:#666">(${count}${more})</span></h4>${rowsHtml}</div>`;
+  }
+  function run(q){
+    const r=$('searchResults'); if(!r)return;
+    const nq=norm(q);
+    if(!nq){r.innerHTML='';return;}
+    let html='',total=0;
+    /* أوامر التوريد: الأمر الحالي + الأرشيف (بدون تكرار) */
+    const arch=UI._archiveRows(nq)||[];
+    const orderRows=[];
+    try{
+      const d=PO.collect();
+      const itemsText=(d.items||[]).map(x=>x.desc||'').join(' ');
+      if((d.poNumber||d.suppName)&&has([d.poNumber,d.suppName,d.projName,itemsText].join(' '),nq)){
+        const dup=arch.some(({a})=>String(a.poNum||'')===String(d.poNumber||'')&&String(a.supp||'')===String(d.suppName||''));
+        if(!dup)orderRows.push({cur:d});
+      }
+    }catch(_){}
+    arch.forEach(x=>orderRows.push(x));
+    if(orderRows.length){
+      const rowsHtml=`<table class="data-table"><thead><tr><th>رقم</th><th>المورد</th><th>المشروع</th><th>إجراء</th></tr></thead><tbody>${orderRows.slice(0,MAX_PER_SECTION).map((o,idx)=>{
+        if(o.cur){const d=o.cur;return `<tr><td>${escape(d.poNumber||'-')}</td><td>${escape(d.suppName||'-')}</td><td>${escape(d.projName||'-')}</td><td><span style="font-size:11px;color:#287044">الحالي</span> <button class="btn btn-primary btn-sm" data-gs="current">فتح</button></td></tr>`;}
+        const {a,i}=o;return `<tr><td>${escape(a.poNum)}</td><td>${escape(a.supp)}</td><td>${escape(a.proj||'-')}</td><td><button class="btn btn-primary btn-sm" data-gs="archive" data-gs-i="${i}">فتح</button></td></tr>`;
+      }).join('')}</tbody></table>`;
+      html+=section('📄 أوامر التوريد',orderRows.length,rowsHtml);total+=orderRows.length;
+    }
+    /* الموردين (بدون تكرار بالاسم) */
+    const seen=new Set();
+    const supps=(APP.getSuppliers()||[]).map(s=>typeof s==='string'?{name:s}:s).filter(s=>{
+      const key=norm(s.name||s.suppName||'');
+      if(!key||seen.has(key))return false;
+      if(!has([s.name,s.suppName,s.phone,s.email,s.address,s.taxNo,s.accountNumber,s.accountNo,s.suppAccountNo].join(' '),nq))return false;
+      seen.add(key);return true;
+    }).slice(0,MAX_PER_SECTION);
+    state.supps=supps.map(s=>({canon:(window.Ledger&&Ledger.canon)?Ledger.canon(s.name||s.suppName||''):(s.name||s.suppName|| '')}));
+    if(supps.length){
+      const rowsHtml=`<table class="data-table"><thead><tr><th>الاسم</th><th>الهاتف</th><th>رقم الحساب</th><th>إجراء</th></tr></thead><tbody>${supps.map((s,idx)=>`<tr><td>${escape(s.name||s.suppName||'-')}</td><td>${escape(s.phone||'-')}</td><td>${escape(s.accountNumber||s.accountNo||s.suppAccountNo||'-')}</td><td><button class="btn btn-primary btn-sm" data-gs="supplier" data-gs-i="${idx}">حساب المورد</button></td></tr>`).join('')}</tbody></table>`;
+      html+=section('🏢 الموردين',supps.length,rowsHtml);total+=supps.length;
+    }
+    /* الأصناف (قائمة الأسعار) */
+    const cat=(CATALOG.read()||[]).filter(it=>has([it.name,it.code,it.brand,it.supplier,it.unit].join(' '),nq)).slice(0,MAX_PER_SECTION);
+    if(cat.length){
+      const rowsHtml=`<table class="data-table"><thead><tr><th>الصنف</th><th>الكود</th><th>الماركة</th><th>السعر</th><th>إجراء</th></tr></thead><tbody>${cat.map(it=>`<tr><td>${escape(it.name)}</td><td>${escape(it.code||'-')}</td><td>${escape(it.brand||'-')}</td><td>${fmtMoney(it.price)}</td><td><button class="btn btn-primary btn-sm" data-gs="catalog">قائمة الأسعار</button></td></tr>`).join('')}</tbody></table>`;
+      html+=section('📋 الأصناف',cat.length,rowsHtml);total+=cat.length;
+    }
+    /* الحسابات (قيد المورد) */
+    let entries=[];
+    try{entries=(Ledger.load().entries||[]).filter(e=>has([e.supplier,e.reference,e.currency,e.type,e.status,e.chequeStatus].join(' '),nq)).slice(0,MAX_PER_SECTION);}catch(_){}
+    state.entries=entries.map(e=>({canon:(window.Ledger&&Ledger.canon)?Ledger.canon(e.supplier||''):(e.supplier||'')}));
+    if(entries.length){
+      const rowsHtml=`<table class="data-table"><thead><tr><th>المورد</th><th>النوع</th><th>المبلغ</th><th>التاريخ</th><th>المرجع</th><th>إجراء</th></tr></thead><tbody>${entries.map((e,idx)=>`<tr><td>${escape(e.supplier||'-')}</td><td>${escape(TYPE_AR[e.type]||e.type||'-')}</td><td>${fmtMoney(e.amount)} ${escape(e.currency||'')}</td><td>${escape(e.date||'-')}</td><td>${escape(e.reference||'-')}</td><td><button class="btn btn-primary btn-sm" data-gs="entry" data-gs-i="${idx}">فتح</button></td></tr>`).join('')}</tbody></table>`;
+      html+=section('💰 الحسابات',entries.length,rowsHtml);total+=entries.length;
+    }
+    r.innerHTML=total?html:'<p>لا توجد نتائج</p>';
+  }
+  /* debounce للسرعة + مسح فوري عند إفراغ الخانة */
+  SEARCH.query=function(q){
+    const val=String(q??'');
+    clearTimeout(this._gsTimer);
+    if(!val.trim()){const r=$('searchResults');if(r)r.innerHTML='';return;}
+    this._gsTimer=setTimeout(()=>run(val),150);
+  };
+  /* Event delegation: فتح السجل مباشرة من غير تعديل أي بيانات */
+  document.addEventListener('click',function(ev){
+    const btn=ev.target.closest?[ev.target.closest('[data-gs]')]:null;
+    if(!btn)return;
+    const act=btn.getAttribute('data-gs');
+    const i=Number(btn.getAttribute('data-gs-i'));
+    UI.closeModal('searchModal');
+    if(act==='archive'){UI.openArchiveAt(i);UI.showView('po');}
+    else if(act==='current'){UI.showView('po');}
+    else if(act==='supplier'&&state.supps[i]){openLedgerFor(state.supps[i].canon);}
+    else if(act==='entry'&&state.entries[i]){openLedgerFor(state.entries[i].canon);}
+    else if(act==='catalog'){UI.openCatalog();}
+  });
+})();
+</script>
+
 </body>
 </html>

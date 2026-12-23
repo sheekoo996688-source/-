@@ -9694,5 +9694,31 @@ window.HZ_AI={open:openAI,close:closeAI,send:send,execAction:execAction,buildCon
 })();
 </script>
 
+<!-- ==== PO format unification: print = screen = PDF (Print CSS only, no JS changes) ==== -->
+<style id="hz-po-format-unify">
+@media print {
+  /* توحيد تصميم الورقة مع الشاشة و PDF: الحشو الداخلي، الشريط الجانبي، الحدود، الظل */
+  #poView#poView.sheet-container {
+    padding: var(--sheet-padding) !important;
+    position: relative !important;
+    border-top: 5px solid transparent !important;
+    border-radius: 4px !important;
+    box-shadow: 0 2px 6px rgba(13,71,161,.07), 0 8px 32px rgba(13,71,161,.09) !important;
+    background-image:
+      linear-gradient(var(--sheet-bg,#fff),var(--sheet-bg,#fff)),
+      linear-gradient(90deg, var(--primary) 0%, color-mix(in srgb,var(--primary) 65%,#fff) 60%, var(--hz-glow,var(--theme-highlight)) 100%) !important;
+    background-origin: border-box !important;
+    background-clip: padding-box,border-box !important;
+  }
+  #poView#poView.sheet-container::before { display: block !important; }
+  /* توحيد ارتفاع جدول التوقيعات: يتبع إعداد sigH (0 = تلقائي) زي الشاشة بالظبط */
+  #poView#poView .signatures-table tr,
+  #poView#poView .signatures-table td {
+    height: var(--hz-sig-h, auto) !important;
+    min-height: var(--hz-sig-h, auto) !important;
+  }
+}
+</style>
+
 </body>
 </html>
